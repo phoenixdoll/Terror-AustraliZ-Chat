@@ -2576,6 +2576,117 @@ ServerCommands.AdminClearNotesAbout = function(player, args)
     end
 end
 
+-- Cap on /findradio's reply -- a busy map could in principle produce a long
+-- list; this keeps one lookup from flooding chat, same spirit as other
+-- admin tools in this file.
+local FIND_RADIOS_MAX_ENTRIES = 30
+
+-- How far around each online player to look for ground radios. Ground
+-- radios only have live device state while their chunk is loaded, which
+-- only happens near an online player, so this doesn't need to be map-wide --
+-- it only needs to comfortably cover a loaded chunk cluster around one.
+local FIND_RADIOS_GROUND_SCAN_RANGE = 40
+
+--[[
+    /findradio [frequency] -- admin-only live locator for "I can hear a
+    broadcast but the radio isn't anywhere I can see." Scans every online
+    player's carried radios, vehicle radio (if any), and nearby ground
+    radios for ones currently armed to transmit (TAZC_Radio.canEmit --
+    powered on, two-way, mic unmuted), optionally filtered to one frequency.
+    Reports source type, frequency, and location so staff can go look.
+
+    Deliberately reports "armed to transmit" (device state), not "mid-
+    transmission right now" -- the passive-broadcast model (see
+    TAZC_Radio.lua's header) means a ground/vehicle radio only actually
+    carries sound the instant someone speaks near it, so there's no
+    separate "is transmitting this second" state to poll for those. A
+    player's OWN carried radio is the one case where "armed to transmit"
+    and "actively transmitting" are the same thing (their mic picks up
+    their own voice continuously while unmuted).
+]]
+ServerCommands.AdminFindRadios = function(player, args)
+    if not player then return end
+    if not TAZC_Core.isAdmin(player) then
+        sendServerCommand(player, "TAZC", "SystemMessage", {
+            message = "/findradio is admin-only.", color = {255, 100, 100}
+        })
+        return
+    end
+
+    local freqFilter = type(args) == "table" and tonumber(args.frequency) or nil
+
+    local entries = {}
+    local seenKey = {}
+    local function addEntry(entry)
+        if freqFilter and entry.frequency ~= freqFilter then return end
+        if #entries >= FIND_RADIOS_MAX_ENTRIES then return end
+        local key = entry.source .. "_" .. tostring(entry.frequency) .. "_" ..
+            math.floor(entry.x) .. "_" .. math.floor(entry.y) .. "_" .. math.floor(entry.z)
+        if seenKey[key] then return end
+        seenKey[key] = true
+        table.insert(entries, entry)
+    end
+
+    local onlinePlayers = getOnlinePlayers()
+    if onlinePlayers then
+        for i = 0, onlinePlayers:size() - 1 do
+            local onlinePlayer = onlinePlayers:get(i)
+            if onlinePlayer then
+                local px = TAZC_Core.safe(function() return onlinePlayer:getX() end, nil)
+                local py = TAZC_Core.safe(function() return onlinePlayer:getY() end, nil)
+                local pz = TAZC_Core.safe(function() return onlinePlayer:getZ() end, nil)
+
+                if px and py and pz then
+                    -- Carried radios
+                    for _, radio in ipairs(TAZC_Radio.getAllPlayerRadios(onlinePlayer)) do
+                        if TAZC_Radio.canEmit(radio) then
+                            addEntry({
+                                source = "player", frequency = radio.frequency,
+                                x = px, y = py, z = pz,
+                                who = getCharacterName(onlinePlayer),
+                            })
+                        end
+                    end
+
+                    -- Vehicle radio
+                    local vehicle = TAZC_Core.safe(function() return onlinePlayer:getVehicle() end, nil)
+                    if vehicle then
+                        local radioState = TAZC_Radio.getVehicleRadio(vehicle)
+                        if radioState and TAZC_Radio.canEmit(radioState) then
+                            addEntry({
+                                source = "vehicle", frequency = radioState.frequency,
+                                x = radioState.position.x, y = radioState.position.y, z = radioState.position.z,
+                                who = getCharacterName(onlinePlayer) .. "'s vehicle",
+                            })
+                        end
+                    end
+
+                    -- Ground radios near this player
+                    for _, radio in ipairs(TAZC_Radio.getGroundRadios(px, py, pz, FIND_RADIOS_GROUND_SCAN_RANGE)) do
+                        if TAZC_Radio.canEmit(radio) and radio.position then
+                            addEntry({
+                                source = "ground", frequency = radio.frequency,
+                                x = radio.position.x, y = radio.position.y, z = radio.position.z,
+                                who = nil,
+                            })
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    table.sort(entries, function(a, b) return a.frequency < b.frequency end)
+
+    dbg("AdminFindRadios: %s found %d live radio(s)%s",
+        TAZC_Core.safe(function() return player:getUsername() end, "?"), #entries,
+        freqFilter and (" on " .. string.format("%.2f", freqFilter / 1000) .. "MHz") or "")
+
+    sendServerCommand(player, "TAZC", "AdminFindRadiosResult", {
+        entries = entries, frequency = freqFilter,
+    })
+end
+
 --[[
     Server-authoritative boredom reduction.
     Client sends request when hearing others talk; server modifies the stat.

@@ -111,6 +111,22 @@ option TAZC.HideOwnNameplate
     translation = TAZC_HideOwnNameplate,
 }
 
+option TAZC.NameplateHoverOnly
+{
+    type = boolean,
+    default = true,
+    page = TAZC,
+    translation = TAZC_NameplateHoverOnly,
+}
+
+option TAZC.DogNameplateHoverOnly
+{
+    type = boolean,
+    default = true,
+    page = TAZC,
+    translation = TAZC_DogNameplateHoverOnly,
+}
+
 option TAZC.BoredomReductionEnabled
 {
     type = boolean,

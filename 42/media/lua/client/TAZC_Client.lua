@@ -25,6 +25,7 @@ local TAZC_ChatPanel = require("TAZC_ChatPanel")
 local TAZC_Bubble = require("TAZC_Bubble")
 local TAZC_Input = require("TAZC_Input")
 local TAZC_Typing = require("TAZC_Typing")
+local TAZC_DogNameplate = require("TAZC_DogNameplate")
 local TAZC_Anonymity = require("TAZC_Anonymity")
 local TAZC_Bio = require("TAZC_Bio")
 local TAZC_BabbleHint = require("TAZC_BabbleHint")
@@ -767,6 +768,44 @@ ClientCommands.SystemMessage = function(args)
 
     -- v8.9.2: forward server-provided chunks if present.
     TAZC_ChatPanel.systemMessage(args.message, { color = args.color, chunks = args.chunks })
+end
+
+-- Reply to /findradio [frequency] (TAZC_Input.lua's send, TAZC_Server.lua's
+-- admin-gated AdminFindRadios) -- printed as plain system-message lines,
+-- same posture as AdminNotesAboutResult (TAZC_Bio.lua): a moderation lookup
+-- run occasionally, not a window worth building right now.
+local FIND_RADIOS_SOURCE_LABEL = {
+    player = "carried by", vehicle = "in vehicle of", ground = "on the ground",
+}
+
+ClientCommands.AdminFindRadiosResult = function(args)
+    if not args then return end
+    if not TAZC_ChatPanel or not TAZC_ChatPanel.systemMessage then return end
+
+    local entries = args.entries or {}
+    local freqLabel = args.frequency and (string.format("%.2f", args.frequency / 1000) .. "MHz") or nil
+
+    if #entries == 0 then
+        TAZC_ChatPanel.systemMessage(
+            freqLabel and ("No live radios found on " .. freqLabel .. ".")
+                or "No live radios found.",
+            { color = {200, 200, 200} })
+        return
+    end
+
+    TAZC_ChatPanel.systemMessage(
+        (freqLabel and ("Live radios on " .. freqLabel .. " ") or "Live radios ") ..
+            "(" .. #entries .. "):",
+        { color = {200, 200, 200} })
+    for _, entry in ipairs(entries) do
+        local mhz = string.format("%.2f", (entry.frequency or 0) / 1000)
+        local label = FIND_RADIOS_SOURCE_LABEL[entry.source] or entry.source
+        local who = entry.who and (" " .. label .. " " .. entry.who) or (" " .. label)
+        local pos = string.format("(%d, %d, %d)", entry.x or 0, entry.y or 0, entry.z or 0)
+        TAZC_ChatPanel.systemMessage(
+            "  " .. mhz .. "MHz," .. who .. " " .. pos,
+            { color = {200, 200, 200} })
+    end
 end
 
 -- ============================================================================

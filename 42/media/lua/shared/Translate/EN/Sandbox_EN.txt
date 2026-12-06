@@ -42,6 +42,12 @@ Sandbox_EN = {
     Sandbox_TAZC_HideOwnNameplate = "Hide Own Nameplate",
     Sandbox_TAZC_HideOwnNameplate_tooltip = "Hide your own nameplate while still seeing others. <LINE> Only works when Show Nameplates is TRUE.",
 
+    Sandbox_TAZC_NameplateHoverOnly = "Nameplates: Hover Only",
+    Sandbox_TAZC_NameplateHoverOnly_tooltip = "Only show a nameplate while your mouse is over that character. <LINE> When FALSE, nameplates follow the Nameplate Visibility rule above instead.",
+
+    Sandbox_TAZC_DogNameplateHoverOnly = "Dog Nameplates: Hover Only",
+    Sandbox_TAZC_DogNameplateHoverOnly_tooltip = "Only show a companion dog's name while your mouse is over it, instead of always. <LINE> Requires the Companion Dogs mod; has no effect without it.",
+
     Sandbox_TAZC_BoredomReductionEnabled = "Boredom Reduction",
     Sandbox_TAZC_BoredomReductionEnabled_tooltip = "Hearing others talk reduces boredom. Rewards RP engagement.",
 
