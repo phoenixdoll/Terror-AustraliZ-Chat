@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Anonymity System
+    Terror AustraliZ Chat: Anonymity System
     
     Determines whether a speaker should be anonymous based on distance and
     face-covering clothing. Supports roleplay scenarios where players may
@@ -12,9 +12,9 @@
     - Beyond recognition range -> "Someone"
     - Mask state never once resolved for this player (e.g. they just
       logged in or just came into view, clothing hasn't synced yet) ->
-      "Someone" -- same as beyond-range, self-heals to the real state
+      "Someone", same as beyond-range. Self-heals to the real state
       (name or masked) the instant real worn-item data lands. NOT shown
-      for an ordinary mid-play hiccup once a player has resolved before --
+      for an ordinary mid-play hiccup once a player has resolved before;
       see getMaskState's doc comment for that distinction.
     - Radio, masked speaker -> "A Masked Figure" (mask honoured, same as
       proximity chat; distance is ignored on radio)
@@ -55,7 +55,7 @@ TAZC_Anonymity.Config = {
     -- (different cell, disconnected mid-broadcast). We can't resolve them
     -- to a local player object at all, but the server still tells us their
     -- gender (msgData.senderIsFemale, computed authoritatively server-side
-    -- -- see TAZC_Server.routeRadio), so the line identifies a voice
+    -- (see TAZC_Server.routeRadio), so the line identifies a voice
     -- instead of a name. radioName is the last-resort fallback for the
     -- rare case even that flag didn't arrive.
     voiceMasculine = "A Masculine Voice",
@@ -63,7 +63,7 @@ TAZC_Anonymity.Config = {
     radioName = "A Voice on the Radio",
 
     -- Chat-panel name color for anonymous speakers. Overrides the speaker's
-    -- signature color -- regulars can read a color at a glance, which would
+    -- signature color; regulars can read a color at a glance, which would
     -- un-mask the mask.
     anonymousColor = {180, 180, 180},
     
@@ -72,11 +72,11 @@ TAZC_Anonymity.Config = {
     -- B42 fix (0.8.16.6): wornItem:getLocation() returns a real
     -- zombie.scripting.objects.ItemBodyLocation object (confirmed
     -- @UsedFromLua and extracted from the shipped jar, the same method the
-    -- Deaf-trait fix used) -- vanilla lua NEVER compares it to a string; it
+    -- Deaf-trait fix used), and vanilla lua NEVER compares it to a string; it
     -- always compares by `==` against the ItemBodyLocation global's own
     -- fields (e.g. ISInventoryPaneContextMenu.lua:
     -- `wornItem:getLocation() == ItemBodyLocation.SWEATER_HAT`). These
-    -- names are field names on that global, resolved at check time --
+    -- names are field names on that global, resolved at check time,
     -- NOT the lowercase "base:mask"/"base:fullhat" strings from clothing
     -- item scripts' own BodyLocation= key (that key only exists at the
     -- item-script level; the runtime object never stringifies back to it).
@@ -139,7 +139,7 @@ end
 
 --[[
     Get cached mask status, or check directly if cache miss/stale.
-    Only caches reliable results - if clothing data hasn't synced yet, keeps re-checking.
+    Only caches reliable results; if clothing data hasn't synced yet, keeps re-checking.
     @param player IsoPlayer
     @return boolean
 ]]
@@ -162,7 +162,7 @@ function TAZC_Anonymity.isMasked(player)
         return cached.isMasked
     end
     
-    -- Cache miss or stale - check directly
+    -- Cache miss or stale, check directly
     local isMasked, isReliable = TAZC_Anonymity.checkMaskDirect(player)
     
     -- Only cache if the result is reliable (we had actual clothing data)
@@ -213,7 +213,7 @@ end
 
 -- Read the appearance B42 actually replicates and renders for remote
 -- players. Unlike getWornItems(), this collection stays authoritative on
--- multiplayer clients in 42.20 -- it's what let a bare-faced remote player
+-- multiplayer clients in 42.20; it's what let a bare-faced remote player
 -- (WornItems still empty because clothing hadn't synced yet) be told apart
 -- from a genuinely masked one, which the old single-path WornItems scan
 -- below could never distinguish and is the real fix for the 2026-08-15
@@ -226,7 +226,7 @@ end
 -- cross-check them the way CharacterTrait.DEAF was). Every field is
 -- existence-checked before use and the whole thing is pcall-guarded, so a
 -- wrong assumption here degrades to "unreliable" and falls through to
--- checkNativeDisguise, then the WornItems fallback -- it cannot make mask
+-- checkNativeDisguise, then the WornItems fallback. It cannot make mask
 -- detection less safe than before, only less effective if these specific
 -- fields turn out not to exist. Confirm live before fully trusting it.
 local function checkReplicatedDisguise(player)
@@ -311,7 +311,7 @@ local function checkReplicatedDisguise(player)
     return result, reliable, reason
 end
 
--- 42.20 exposes this public boolean directly to Lua per upstream -- a cheap,
+-- 42.20 exposes this public boolean directly to Lua per upstream, a cheap,
 -- reliable fallback if replicated ItemVisuals can't be inspected. Same
 -- verification caveat as checkReplicatedDisguise above: not independently
 -- confirmed against this project's jar, pcall-guarded so an unavailable/
@@ -326,24 +326,24 @@ end
 
 --[[
     Direct check if a player is wearing something that hides their identity.
-    Called by the caching wrapper isMasked() - do not call directly.
+    Called by the caching wrapper isMasked(); do not call directly.
 
     Priority order: replicated ItemVisuals (checkReplicatedDisguise, the
     appearance actually rendered for remote players) first, then the native
     isDisguised boolean (checkNativeDisguise), then the historical WornItems
     scan below purely as a last-resort compatibility fallback if neither
     modern API is available/reliable. The WornItems scan's own fail-open
-    design (see its "Design decision" note below) stays exactly as it was --
+    design (see its "Design decision" note below) stays exactly as it was;
     it's now just a fallback tier instead of the only signal, since the two
     checks above resolve most reads with real data instead of a guess.
 
     B42: iterates WornItems by index (avoids the unstable BodyLocations
     global); each entry's getLocation() gives the slot, getItem() the item.
 
-    0.8.16.6 fix -- root cause (cobra report: players showed as masked while
+    0.8.16.6 fix, root cause (cobra report: players showed as masked while
     wearing nothing): getLocation() returns a real
     zombie.scripting.objects.ItemBodyLocation object, not a string (verified
-    against the shipped jar and vanilla lua's own usage -- same extraction
+    against the shipped jar and vanilla lua's own usage, same extraction
     method as the Deaf-trait fix). The old code stringified it
     (tostring(bodyLocation)) and compared against the lowercase
     "base:mask"/"base:fullhat" script keys; that comparison could never
@@ -352,26 +352,26 @@ end
     never proven safe on real Kahlua. tostring() ran unguarded (only
     getLocation()/getItem() themselves were individually pcall-wrapped),
     so any failure there escaped the per-item loop and tripped this
-    function's OUTER pcall below -- which used to fail CLOSED (masked) for
+    function's OUTER pcall below, which used to fail CLOSED (masked) for
     ANY player wearing ANY clothing at all, i.e. everyone. Fixed by
     comparing bodyLocation directly (`==`, object identity) against the
     real ItemBodyLocation global's own fields, the exact idiom vanilla lua
     uses everywhere (e.g. ISInventoryPaneContextMenu.lua:
-    wornItem:getLocation() == ItemBodyLocation.SWEATER_HAT) -- no
+    wornItem:getLocation() == ItemBodyLocation.SWEATER_HAT), with no
     stringification anywhere in the hot path.
 
     Design decision (changed 2026-08-15): the original fail-closed design
-    here made ordinary clothing-sync hiccups read as "masked" -- surfacing
+    here made ordinary clothing-sync hiccups read as "masked", surfacing
     often enough in play (isMasked is polled every frame from TAZC_Bio's
     nameplate loop) that standing right next to an unmasked player could
     still show no name until the read happened to resolve. That's a worse
     everyday experience than the brief leak it guarded against, so an
     unverifiable read (nil container, unsynced size=0, an errored Java
-    call) now fails OPEN -- reports NOT masked -- rather than hiding a name
+    call) now fails OPEN (reports NOT masked) rather than hiding a name
     on a guess. A player is only ever reported masked once real worn-item
     data actually says so. A read stays uncached (reliable=false) whenever
     it's not backed by genuine data, so a following call keeps re-checking
-    and self-heals to the true state the moment real data lands -- same
+    and self-heals to the true state the moment real data lands, the same
     self-healing as before, just inverted which state it guesses meanwhile.
 
     @param player IsoPlayer to check
@@ -400,14 +400,14 @@ function TAZC_Anonymity.checkMaskDirect(player)
 
     -- Wrap all Java calls in pcall for safety
     local ok, result, reliable = pcall(function()
-        -- Get worn items container - this is always available on a valid player
+        -- Get worn items container; this is always available on a valid player
         local wornItems = player:getWornItems()
         dbg("checkMaskDirect: wornItems=%s (type=%s) for %s",
             tostring(wornItems), type(wornItems), tostring(player:getUsername() or "?"))
         if not wornItems then return false, false end  -- Can't get data: fail open
 
         -- Resolve the configured slot NAMES (see Config.identityHidingSlots)
-        -- against the real ItemBodyLocation global's own fields -- a name
+        -- against the real ItemBodyLocation global's own fields; a name
         -- with no matching field (typo, or the global itself unavailable)
         -- is skipped rather than erroring.
         local hidingSlots = {}
@@ -480,7 +480,7 @@ function TAZC_Anonymity.checkMaskDirect(player)
     end)
 
     if not ok then
-        dbg("checkMaskDirect: error checking player -- failing OPEN (not masked, uncached): %s", tostring(result))
+        dbg("checkMaskDirect: error checking player, failing OPEN (not masked, uncached): %s", tostring(result))
         return false, false  -- Errored check: fail open (don't hide a name on a guess)
     end
 
@@ -494,12 +494,12 @@ end
       - Never once resolved for this player (e.g. they just logged in or
         just came into view and clothing hasn't synced yet) -> "unknown".
         Caller should show something neutral (getDisplayName renders
-        Config.distantName, "Someone") -- not a guessed real name, and not
+        Config.distantName, "Someone"), not a guessed real name, and not
         a guessed mask either.
       - Was resolved before (a cache entry exists), this read just hiccuped
         or the 5s cache expired -> keep reporting that last known state.
         This is what stops an ordinary mid-play hiccup from flickering to
-        "Someone" or flipping mask state every re-check -- only a player
+        "Someone" or flipping mask state every re-check; only a player
         who has NEVER once resolved falls through to genuinely "unknown".
     @param player IsoPlayer (remote) to check
     @return string "masked" | "unmasked" | "unknown"
@@ -572,10 +572,10 @@ function TAZC_Anonymity.getDisplayName(speakerPlayer, speakerUsername, realChara
         return realCharacterName, false, false
     end
     
-    -- Can't find the speaker player object -- no mask or distance to check
+    -- Can't find the speaker player object. No mask or distance to check
     -- against. Investigated (wave-3): getDisplayName's other two callers
     -- (TAZC_Bio's nameplate loop, TAZC_CharacterSheet.open) both guard for and
-    -- only ever pass an already-resolved player object, never nil -- this
+    -- only ever pass an already-resolved player object, never nil; this
     -- branch exists solely for TAZC_Client.onChatMessage's
     -- getPlayerByUsername(msgData.username) lookup, which CAN be nil for a
     -- genuine remote speaker (within the server's own say/yell range, just
@@ -636,10 +636,10 @@ function TAZC_Anonymity.getDisplayName(speakerPlayer, speakerUsername, realChara
         return TAZC_Anonymity.Config.distantName, true, true  -- name, isAnonymous, isDistant
     end
     
-    -- Within range: resolve mask state. "unknown" (never synced -- e.g.
+    -- Within range: resolve mask state. "unknown" (never synced, e.g.
     -- just logged in or just came into view) renders as distantName
     -- ("Someone"), distinct from both a real name and a genuine mask, and
-    -- self-heals to the real state the moment clothing data lands -- see
+    -- self-heals to the real state the moment clothing data lands; see
     -- getMaskState's doc comment for why this doesn't flicker mid-play.
     local maskState = TAZC_Anonymity.getMaskState(speakerPlayer)
 
@@ -662,14 +662,14 @@ function TAZC_Anonymity.getDisplayName(speakerPlayer, speakerUsername, realChara
 end
 
 -- ============================================================================
--- SIGHT (R-A2/R-A3/R-A6/R-A9) -- signed-modality display gate + the Deaf
+-- SIGHT (R-A2/R-A3/R-A6/R-A9): signed-modality display gate plus the Deaf
 -- reception ladder. Reuses the exact LOS + z-level primitive getDisplayName
 -- already runs (checkCanSeeClient + the z-floor compare), pulled out here
--- so a caller that needs a plain "can I see them" boolean -- not a full
--- name resolution -- doesn't re-derive the pcall/fail-closed dance.
+-- so a caller that needs a plain "can I see them" boolean, not a full
+-- name resolution, doesn't re-derive the pcall/fail-closed dance.
 --
 -- TRUST NOTE (R-A3): this is a CLIENT-side read, the only place the
--- checkCanSeeClient primitive exists -- the exact same documented tamper
+-- checkCanSeeClient primitive exists, the exact same documented tamper
 -- class as every mask/distance check elsewhere in this module. A modified
 -- client could lie about what it can see. Server-side range gating
 -- (routeProximity's existing channel ranges) is the only enforcement that
@@ -680,7 +680,7 @@ end
 --[[
     Can the local player currently see `otherPlayer`? Fails CLOSED (false)
     on no local player, no otherPlayer, an errored Java call, or a
-    different floor -- "cannot verify" always means "not shown", never
+    different floor. "Cannot verify" always means "not shown", never
     "shown by default."
     @return boolean
 ]]
@@ -690,7 +690,7 @@ function TAZC_Anonymity.canSee(otherPlayer)
     if not localPlayer then return false end
 
     -- M5 fix: self-exemption, same precedent as getDisplayName's own
-    -- explicit self-case above ("Speaking about yourself?") -- a signer
+    -- explicit self-case above ("Speaking about yourself?"); a signer
     -- must always see their own signs. checkCanSeeClient is built to
     -- answer "can I see THAT OTHER player"; whether it behaves sanely when
     -- asked about yourself is untested (LIVE-VERIFICATION-NEEDED on
@@ -711,6 +711,71 @@ function TAZC_Anonymity.canSee(otherPlayer)
     local zOk2, otherZ = pcall(function() return otherPlayer:getZ() end)
     if not zOk1 or not zOk2 then return false end
     return math.floor(localZ) == math.floor(otherZ)
+end
+
+-- Point-blank range: ASL is always legible here regardless of what
+-- checkCanSeeClient reports. Added because checkCanSeeClient conflates true
+-- geometric occlusion with facing-direction/vision-cone/depth-buffer quirks
+-- into one boolean with no way to tell them apart, and that ambiguity was
+-- silently swallowing nearly all signed comprehension (players could
+-- produce full ASL sentences but almost never understand one signed back).
+-- At 6 tiles a signer is conversationally close enough that "the game
+-- thinks you can't see them" is overwhelmingly a facing/cone false
+-- negative, not a real wall, so it's safe to bypass canSee() entirely.
+local SIGNED_ALWAYS_VISIBLE_DISTANCE = 6
+-- Beyond canSee() range (or on an uncertain canSee() failure) but still
+-- plausibly in the scene: downgrade to "presence" instead of "nothing".
+local SIGNED_PRESENCE_DISTANCE = 15
+
+--[[
+    How should the local player perceive a SIGNED message from
+    `speakerPlayer`? Returns { mode = "full"|"presence"|"nothing" }:
+      "full"     : within point-blank range, OR canSee() confirms sight.
+                    Normal signed-language rendering applies.
+      "presence" : beyond canSee() range (or canSee() came back false) but
+                    still within SIGNED_PRESENCE_DISTANCE. Caller should
+                    show a vague "hands are moving" placeholder, not the
+                    actual signed content.
+      "nothing"  : different floor, or beyond SIGNED_PRESENCE_DISTANCE, or
+                    any error. Fails CLOSED, same posture as canSee.
+    Unlike deafReception, this does NOT fail open: suppressing a signed
+    message a player couldn't plausibly have seen is the safe direction,
+    exactly like canSee's own fail-closed posture.
+    @return table { mode = string }
+]]
+function TAZC_Anonymity.signedReception(speakerPlayer)
+    local ok, result = pcall(function()
+        if not speakerPlayer then return { mode = "nothing" } end
+        local localPlayer = getPlayer()
+        if not localPlayer then return { mode = "nothing" } end
+
+        local zOk1, localZ = pcall(function() return localPlayer:getZ() end)
+        local zOk2, speakerZ = pcall(function() return speakerPlayer:getZ() end)
+        if not zOk1 or not zOk2 or math.floor(localZ) ~= math.floor(speakerZ) then
+            return { mode = "nothing" }
+        end
+
+        local distance = getDistanceBetween(localPlayer, speakerPlayer)
+
+        if distance <= SIGNED_ALWAYS_VISIBLE_DISTANCE then
+            return { mode = "full" }
+        end
+
+        if TAZC_Anonymity.canSee(speakerPlayer) then
+            return { mode = "full" }
+        end
+
+        if distance <= SIGNED_PRESENCE_DISTANCE then
+            return { mode = "presence" }
+        end
+
+        return { mode = "nothing" }
+    end)
+    if not ok then
+        dbg("signedReception: errored, failing closed to 'nothing': %s", tostring(result))
+        return { mode = "nothing" }
+    end
+    return result
 end
 
 --[[
@@ -736,7 +801,7 @@ end
 
     Fails to `false` (NOT Deaf) on ANY error: deliberately fail-open here,
     unlike the mask/radio checks elsewhere in this module. The asymmetry is
-    intentional -- an anonymity leak reveals a real player's identity, which
+    intentional: an anonymity leak reveals a real player's identity, which
     is the more severe failure; a broken Deaf-trait read at worst means a
     hearing character occasionally reads a message a Deaf character
     shouldn't have (in-fiction: "lip-read unusually well that one time"),
@@ -761,19 +826,19 @@ end
 --[[
     How should a Deaf local player perceive a SPOKEN message from
     `speakerPlayer`? Returns { mode = "full"|"nothing"|"presence"|"lipread" }:
-      "full"     -- not Deaf, or the sandbox has the trait's enforcement off
-                    -- unaffected, normal spoken-language rendering applies.
-      "nothing"  -- Deaf and no sight of the speaker at all (no LOS, wrong
-                    floor, through a wall) -- speech through walls is nothing.
-      "presence" -- Deaf, sight confirmed, but beyond conversational range
-                    (AddressedDistance) -- real lipreading dies with distance.
-      "lipread"  -- Deaf, sight confirmed, within conversational range --
+      "full"     : not Deaf, or the sandbox has the trait's enforcement off.
+                    Unaffected, normal spoken-language rendering applies.
+      "nothing"  : Deaf and no sight of the speaker at all (no LOS, wrong
+                    floor, through a wall). Speech through walls is nothing.
+      "presence" : Deaf, sight confirmed, but beyond conversational range
+                    (AddressedDistance). Real lipreading dies with distance.
+      "lipread"  : Deaf, sight confirmed, within conversational range;
                     caller gaps the message (see shared/TAZC_Lipread.lua).
-    Never "improvable to full" -- lipreading stays lossy at any distance
+    Never "improvable to full": lipreading stays lossy at any distance
     inside range; this ladder has no state that climbs toward comprehension.
 
     OUTER SAFETY NET: the whole ladder runs inside its own pcall, and fails
-    OPEN to "full" -- same deliberate asymmetry as localPlayerIsDeaf above
+    OPEN to "full", the same deliberate asymmetry as localPlayerIsDeaf above
     (see its doc comment): if ANY step here ever lets an error escape for a
     reason not yet seen, that error must still resolve to "full", never
     leave a hearing player's spoken message muffled or dropped because a
@@ -862,7 +927,7 @@ end
 
     DESIGN DECISION (0.8.16.3): radio ignores DISTANCE but still honours the
     MASK. A voice on the radio is recognisable however far the speaker is, so
-    the "Someone" (past recognition range) anonymisation does NOT apply --
+    the "Someone" (past recognition range) anonymisation does NOT apply;
     the real name the server sent is shown at any distance. But a MASK is a
     deliberate act of anonymity: someone roleplaying a hidden identity
     shouldn't be outed just because their hot mic reaches a listener past a
@@ -871,7 +936,7 @@ end
 
     The mask can only be checked when the speaker's player object is loaded
     on this client. A genuinely cross-cell speaker (no player object at all)
-    can't have their mask checked OR their name safely shown -- unlike the
+    can't have their mask checked OR their name safely shown. Unlike the
     old cross-cell handling, this no longer falls through to the real name.
     Instead it renders a voice descriptor: msgData.senderIsFemale is
     computed authoritatively SERVER-side (TAZC_Server.routeRadio has the
@@ -881,7 +946,7 @@ end
     the generic radioName if even that flag didn't arrive.
 
     A speakerPlayer that exists but whose mask state is still "unknown"
-    (clothing not synced yet -- e.g. they just logged in) gets the same
+    (clothing not synced yet, e.g. they just logged in) gets the same
     voice-descriptor treatment as the cross-cell case, for the same reason
     getDisplayName renders "Someone" rather than a guess: never show a real
     name OR a mask on an unresolved read.

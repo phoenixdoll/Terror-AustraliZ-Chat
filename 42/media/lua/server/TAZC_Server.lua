@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Server Handler
+    Terror AustraliZ Chat: Server Handler
     
     Server-side message processing. Receives chat messages from clients,
     calculates proximity, routes to players in range, handles radio
@@ -45,13 +45,13 @@ local TAZC_Server = {}
 -- ============================================================================
 -- LANGUAGE IDENTIFICATION CACHE
 -- A listener who has never acquired a word in a language doesn't know what
--- language they're hearing -- they see babble with no [Turkish] tag. Once
+-- language they're hearing. They see babble with no [Turkish] tag. Once
 -- any word crosses the acquisition threshold, they've identified the
 -- language and the tag appears for the rest of the session. Cache avoids
 -- scanning the token table on every message; reset on server restart
 -- (after restart, identification requires at least one currently-acquired
 -- word). Natives always identify (they know their own language by
--- definition). Design note: identification is permanent -- even if a
+-- definition). Design note: identification is permanent. Even if a
 -- player later forgets all their words, they still recognise the language
 -- when they hear it, the same way a human who has forgotten their high-
 -- school French still knows French when they hear it.
@@ -83,7 +83,7 @@ end
 local function validString(val, maxLen)
     if type(val) ~= "string" then return nil end
     if val == "" then return nil end
-    -- Strip control chars (newlines, tabs, etc.) -- taglines and usernames
+    -- Strip control chars (newlines, tabs, etc.): taglines and usernames
     -- never legitimately contain them, and they corrupt log lines.
     val = val:gsub("[%c]", "")
     if maxLen and #val > maxLen then
@@ -98,9 +98,9 @@ end
 -- Bio, Description, Notes, and Hue below each open an TAZC_Persist A/B store,
 -- keep an in-memory cache, save/load through the same disk idiom, and join
 -- the /lang resetall wipe. makeStore() carries that shared shape. What
--- genuinely differs per store -- Notes' two-level [viewer][target] keys,
+-- genuinely differs per store, Notes' two-level [viewer][target] keys,
 -- each store's own load-time value validation, and the wipe-extension
--- inventory/clear + broadcast (push vs. none) -- stays out of the factory,
+-- inventory/clear + broadcast (push vs. none), stays out of the factory,
 -- as spec fields or as code written per store below.
 --
 -- spec = {
@@ -177,7 +177,7 @@ local function cleanStringEntry(v)
     return nil
 end
 
--- Broadcast the SAME args to every online player -- the shape the bio/
+-- Broadcast the SAME args to every online player: the shape the bio/
 -- description save+clear paths and the notes wipe below all need after a
 -- store change lands, so every client's cache stays in sync.
 local function broadcastToAll(command, args)
@@ -436,7 +436,7 @@ local function getWeatherInterference()
     local climate = TAZC_Core.safe(function() return getClimateManager() end, nil)
     if not climate then return multiplier end
     
-    -- B42 compatible weather queries - check method exists before calling
+    -- B42 compatible weather queries; check method exists before calling
     local wind = 0
     local rain = 0
     local fog = 0
@@ -455,7 +455,7 @@ local function getWeatherInterference()
     if climate.getTemperature then
         temp = TAZC_Core.safe(function() return climate:getTemperature() or 10 end, 10)
     end
-    -- isThunderStorming may not exist in B42 - check first
+    -- isThunderStorming may not exist in B42; check first
     if climate.isThunderStorming then
         thunder = TAZC_Core.safe(function() return climate:isThunderStorming() end, false)
     elseif climate.getIsThunderStorming then
@@ -565,7 +565,7 @@ local function getPlayerColor(player)
 end
 
 -- ============================================================================
--- /HUE -- PLAYER-CHOSEN NAME COLOR
+-- /HUE: PLAYER-CHOSEN NAME COLOR
 --
 --   /hue                 -> show the current color (hex + r,g,b) and usage
 --   /hue #RRGGBB         -> set (hash optional, case-insensitive)
@@ -575,7 +575,7 @@ end
 -- Validation is AUTHORITATIVE here regardless of any client-side niceties
 -- (same truth-lives-on-the-server pattern as /event and GrantLanguage).
 -- The chosen color lands in the store getPlayerColor consults, so it flows
--- everywhere playerColor already flows -- and the client anonymity pass
+-- everywhere playerColor already flows. The client anonymity pass
 -- still overwrites playerColor AFTER this server stamp, so a masked or
 -- distant speaker's chosen shade never identifies them.
 -- ============================================================================
@@ -600,7 +600,7 @@ local function byteToHex(n)
     return HEX_CHR:sub(hi + 1, hi + 1) .. HEX_CHR:sub(lo + 1, lo + 1)
 end
 
--- "#C86450 (200,100,80)" -- the shape every /hue feedback line uses.
+-- "#C86450 (200,100,80)": the shape every /hue feedback line uses.
 local function describeHue(c)
     return string.format("#%s%s%s (%d,%d,%d)",
         byteToHex(c[1]), byteToHex(c[2]), byteToHex(c[3]), c[1], c[2], c[3])
@@ -643,7 +643,7 @@ end
 -- minimum relative luminance (0.299r + 0.587g + 0.114b) of 60 on the 0-255
 -- scale (~24%). 60 keeps saturated jewel tones (crimson 200,30,30 = ~81)
 -- while cutting shades that genuinely vanish against the night (pure blue
--- 0,0,255 = ~29). Compared x1000 in integers so the boundary is exact --
+-- 0,0,255 = ~29). Compared x1000 in integers so the boundary is exact:
 -- no float drift at exactly 60.
 local HUE_MIN_LUMINANCE = 60
 
@@ -651,7 +651,7 @@ local function hueLuminanceOk(c)
     return (299 * c[1] + 587 * c[2] + 114 * c[3]) >= HUE_MIN_LUMINANCE * 1000
 end
 
-local HUE_USAGE = "Usage: /hue #RRGGBB or /hue r,g,b (0-255) -- " ..
+local HUE_USAGE = "Usage: /hue #RRGGBB or /hue r,g,b (0-255). " ..
     "/hue reset returns your natural shade."
 
 local function handleHueCommand(player, argString)
@@ -669,7 +669,7 @@ local function handleHueCommand(player, argString)
             and "a shade you chose" or "your natural shade"
         sendServerCommand(player, "TAZC", "SystemMessage", {
             message = "Your name speaks in " .. describeHue(current) ..
-                " -- " .. origin .. ".",
+                ", " .. origin .. ".",
             color = current,
         })
         sendServerCommand(player, "TAZC", "SystemMessage", {
@@ -692,7 +692,7 @@ local function handleHueCommand(player, argString)
         saveHuesToDisk()
         local natural = getPlayerColor(player)
         sendServerCommand(player, "TAZC", "SystemMessage", {
-            message = "Your name returns to its natural shade -- " ..
+            message = "Your name returns to its natural shade: " ..
                 describeHue(natural) .. ".",
             color = natural,
         })
@@ -704,7 +704,7 @@ local function handleHueCommand(player, argString)
     if not color then
         if why == "range" then
             sendServerCommand(player, "TAZC", "SystemMessage", {
-                message = "Color values run 0 to 255 -- that one is out of range.",
+                message = "Color values run 0 to 255; that one is out of range.",
                 color = {255, 100, 100},
             })
         else
@@ -719,7 +719,7 @@ local function handleHueCommand(player, argString)
     if not hueLuminanceOk(color) then
         -- REJECT, never silently clamp.
         sendServerCommand(player, "TAZC", "SystemMessage", {
-            message = "That would vanish against the night -- try something brighter.",
+            message = "That would vanish against the night; try something brighter.",
             color = {255, 100, 100},
         })
         return
@@ -730,7 +730,7 @@ local function handleHueCommand(player, argString)
     -- Success echoes the color back in-world: the line itself is rendered
     -- in the shade just chosen (it passed the readability guard).
     sendServerCommand(player, "TAZC", "SystemMessage", {
-        message = "Your name now speaks in this shade -- " ..
+        message = "Your name now speaks in this shade: " ..
             describeHue(color) .. ".",
         color = { color[1], color[2], color[3] },
     })
@@ -791,7 +791,7 @@ end
 
 -- Escapes a value for safe embedding inside a JSON string literal. Every
 -- field interpolated into a JSON-format log line must go through this, not
--- just the message text -- a character name containing a bare `"` or a
+-- just the message text: a character name containing a bare `"` or a
 -- newline (reachable via /name, or ordinary character creation, which
 -- isn't sanitized by /name's own filter at all) otherwise corrupts the
 -- line for any tooling that parses these logs as JSON (the Discord bridge
@@ -868,7 +868,7 @@ local function logMessage(msgData)
 
     -- Guarded: an unprotected getFileWriter/writeln/close that throws would
     -- unwind straight out of buildAndLog, aborting the WHOLE pipeline before
-    -- routeProximity/routeRadio ever run -- a bad log write would silently
+    -- routeProximity/routeRadio ever run. A bad log write would silently
     -- drop the message for every receiver, not just fail the log. Caught
     -- here, warned once, message keeps routing.
     local ok, err = pcall(function()
@@ -986,20 +986,83 @@ local function logRadioRelay(msgData, frequency, degradedMessage, cleanMessage)
     end
 end
 
+-- Sidecar chat log for the Discord relay, mirroring logRadioRelay's role for
+-- radio. chat-*.log (logMessage above) stays CLEAN/RAW for admin moderation:
+-- real text, real identity, no redaction, by design. This file instead
+-- carries the DEGRADED text an external bot should actually relay: an
+-- external reader can never be assumed to understand the speaker's language,
+-- so non-English speech must never reach it as readable plaintext, same
+-- ruling as logRadioRelay's (Emily, 2026-07-13: "if it arrives to Discord it
+-- should not be English"). Signed (ASL) goes further than babble: the line
+-- is OMITTED entirely, not even a "*static*" placeholder, per explicit
+-- product decision that no ASL content should appear in Discord in any form.
+local function logChatRelay(msgData, speakerOwnLangTag)
+    if not TAZC_Config.Log.enabled then return end
+    if msgData.channel == "mood" then return end  -- private, never relayed
+
+    if speakerOwnLangTag and TAZC_Lang.isSignedLanguage(speakerOwnLangTag) then
+        dbg("logChatRelay: signed message, omitting from relay entirely")
+        return
+    end
+
+    local relayText = msgData.message
+    if speakerOwnLangTag then
+        local ok, babbled = pcall(TAZC_Lang.observerBabble, msgData.message,
+            msgData.username, msgData.timestamp, speakerOwnLangTag)
+        if ok and type(babbled) == "string" and babbled ~= "" then
+            relayText = babbled
+        else
+            relayText = (msgData.message:gsub("%S+", "*static*"))
+        end
+    end
+
+    local serverName = safeServerNameForPath(
+        TAZC_Core.safe(function() return getServerName() end, "unknown"))
+    local date = os.date("%Y-%m-%d")
+    local logPath = TAZC_Config.Log.path .. serverName .. "/chat-relay-" .. date .. ".log"
+
+    local time = os.date("%H:%M:%S", msgData.timestamp)
+    local logLine = string.format(
+        "%s [%s] %s (%s): %s",
+        time,
+        plainLogField(msgData.channel),
+        plainLogField(msgData.username),
+        plainLogField(msgData.characterName),
+        plainLogField(relayText)
+    )
+
+    -- Guarded for the same reason as logMessage/logRadioRelay: a throwing
+    -- writer must not abort buildAndLog before routing ever runs.
+    local ok, err = pcall(function()
+        local file = getFileWriter(logPath, true, true)
+        if file then
+            file:writeln(logLine)
+            file:close()
+        end
+    end)
+    if not ok then
+        print(string.format(
+            "[TAZC][SERVER] WARNING: logChatRelay failed to write %s: %s",
+            logPath, tostring(err)))
+    else
+        dbg("logChatRelay: wrote to %s", logPath)
+    end
+end
+
 -- ============================================================================
 -- MODERATION LOG (added 2026-09-17)
 --
 -- Appends one JSON line per identity-writing action (character rename,
 -- tagline/bio, character-sheet description, or a note written about
 -- another character) to a plain outbox file, so an external bot can tail
--- it into a private staff-only Discord channel -- staff aren't always
+-- it into a private staff-only Discord channel. Staff aren't always
 -- logged into the game to see this happen live. Same file-based-bridge
 -- idea as TAZC_Bridge's outbox.txt (PZ server Lua can't open sockets), and
 -- reuses this file's own jsonEscapeField/safeServerNameForPath helpers so
 -- a crafted name/tagline/note can't corrupt the line, same fix as
 -- logMessage's.
 --
--- One-way (game -> Discord) only -- nothing reads this back into the game.
+-- One-way (game -> Discord) only; nothing reads this back into the game.
 -- Deliberately a SEPARATE file from the 100MHz radio outbox: different
 -- audience (staff-only moderation channel vs. the public radio-relay
 -- channel), different bot loop, different retention expectations.
@@ -1008,7 +1071,7 @@ end
 local MODLOG_FILE = "TAZC/discordbridge/modlog-outbox.txt"
 
 -- Best-effort "Forename Surname" for the acting player, for context on a
--- log line -- never lets a read failure block the save it's logging.
+-- log line. A read failure here never blocks the save it's logging.
 local function currentCharacterNameFor(player)
     local desc = TAZC_Core.safe(function() return player:getDescriptor() end, nil)
     if not desc then return "" end
@@ -1106,12 +1169,12 @@ end
 -- the old per-command if-block gave it.
 --
 -- The KEY LIST is single-sourced from TAZC_Core.SERVER_SLASH_COMMANDS (shared
--- dir) -- TAZC_Input.lua's isMCServerCommand consumes the exact same array for
+-- dir). TAZC_Input.lua's isMCServerCommand consumes the exact same array for
 -- its client-side forward check, so the two can never hand-drift apart
 -- again (see that constant's own comment). SLASH_HANDLER_IMPLS below
 -- supplies the handler for each entry, IN THE SAME ORDER: the pairing is
 -- positional by design, since the handler bodies themselves can't live in
--- TAZC_Core -- TAZC_LangCommands and handleHueCommand are server-only.
+-- TAZC_Core: TAZC_LangCommands and handleHueCommand are server-only.
 --
 -- The five TAZC_LangCommands-owned handlers are wrapped in closures rather
 -- than captured directly, to preserve late binding: TAZC_LangCommands.handleX
@@ -1119,7 +1182,7 @@ end
 -- old inline `TAZC_LangCommands.handleXCommand(...)` did. TAZC_LangCommands.lua
 -- defines these as `function TAZC_LangCommands.foo(...)` at module load, so
 -- in practice they're already attached by the time this file's
--- `require("TAZC_LangCommands")` returns -- but the ladder never depended on
+-- `require("TAZC_LangCommands")` returns, but the ladder never depended on
 -- that, and this table doesn't either: a closure re-reads the field on
 -- every call, so it still picks up a reattached/replaced handler
 -- (hot-reload, test monkey-patch) even after this table is built.
@@ -1149,7 +1212,7 @@ local SLASH_HANDLER_IMPLS = {
     -- /hue reset              -> back to the per-username hash color
     handleHueCommand,
 
-    -- /translate (v8.9.2 -- unstable branch test surface): detects English
+    -- /translate (v8.9.2, unstable branch test surface): detects English
     -- vs Turkish and runs TAZC_Translate, displaying the result to the
     -- speaker only. Self-display dev/test command; the ambient /lang
     -- integration (translation substituting for babble) is deferred until
@@ -1196,7 +1259,7 @@ local function validateEnvelope(player, args)
         return nil
     end
 
-    -- Cap message length (C47). Trim, then tell the sender -- a silent trim
+    -- Cap message length (C47). Trim, then tell the sender: a silent trim
     -- reads as the tail of the message never arriving. Sandbox-configurable
     -- (Terror AustraliZ Chat.MaxMessageLength, default 500, admins may raise to 2000).
     -- Read fresh from config, not a module-load snapshot: the admin value only
@@ -1225,8 +1288,8 @@ local function validateEnvelope(player, args)
 end
 
 -- Slash-command dispatch (see SLASH_HANDLERS above). Extracts the command
--- word -- everything up to the first space, or the whole message if
--- there's none -- from ctx.lowerCmd and looks it up. A bare command
+-- word (everything up to the first space, or the whole message if
+-- there's none) from ctx.lowerCmd and looks it up. A bare command
 -- ("/hue") and a command plus a space ("/hue reset") both match; anything
 -- else glued onto the command word ("/huex") does not, and falls through
 -- to normal chat handling untouched. Returns true when a handler ran
@@ -1281,7 +1344,7 @@ local function gateChannel(ctx)
         dbg("processMessage: %s channel rejected (no membership filtering yet)", channel)
         local label = (channel == "faction") and "Faction" or "Safehouse"
         sendServerCommand(player, "TAZC", "SystemMessage", {
-            message = label .. " chat isn't wired up yet -- your message wasn't sent.",
+            message = label .. " chat isn't wired up yet; your message wasn't sent.",
             color = {255, 100, 100}
         })
         return nil
@@ -1311,7 +1374,7 @@ local function gateChannel(ctx)
 
     -- /event is the storyteller's channel (v8.16.2): long-range narration
     -- for admin-run roleplay events (double yell range, see TAZC_Config).
-    -- Admin-gated HERE, server-side -- the client's own check only shapes
+    -- Admin-gated HERE, server-side: the client's own check only shapes
     -- UX (same pattern as GrantLanguage below; the truth lives on the
     -- server, whatever the client sent).
     if channel == "event" then
@@ -1319,7 +1382,7 @@ local function gateChannel(ctx)
             local accessLevel = TAZC_Core.safe(function() return player:getAccessLevel() end, "none")
             dbg("processMessage: /event rejected (access=%s)", tostring(accessLevel))
             sendServerCommand(player, "TAZC", "SystemMessage", {
-                message = "The event voice belongs to the server's storytellers -- /event is for admins.",
+                message = "The event voice belongs to the server's storytellers; /event is for admins.",
                 color = {255, 100, 100}
             })
             return nil
@@ -1376,21 +1439,21 @@ end
 -- A speech message beginning "@<prefix> " speaks THAT ONE utterance in the
 -- resolved language without touching the speaker's persisted /lang choice.
 -- Resolution reuses E1's matcher (TAZC_LangRegistry.matchLanguage) against the
--- languages the speaker is currently allowed to select at all -- the exact
+-- languages the speaker is currently allowed to select at all: the exact
 -- gate TAZC_LangCommands.handleSetCommand enforces via TAZC_Lang.isSelectableLanguage
 -- (known language, ASL's live toggle respected).
 --
--- CRITICAL FAIL-OPEN, by law: any resolution failure -- no match, an
+-- CRITICAL FAIL-OPEN, by law: any resolution failure (no match, an
 -- AMBIGUOUS prefix, or a language the speaker isn't currently allowed to
--- pick -- must leave ctx.message COMPLETELY UNTOUCHED, including the
+-- pick) must leave ctx.message COMPLETELY UNTOUCHED, including the
 -- literal "@token". This is deliberate speech, not an admin command that
 -- can afford a clarifying refusal: interrupting live chat with a "did you
 -- mean" system message for a guessed wrong prefix would itself be a form of
 -- eating the player's turn, so ambiguity fails open exactly like no-match
--- does -- silently, as ordinary speech in whatever language is already set.
+-- does: silently, as ordinary speech in whatever language is already set.
 -- Only a clean, UNIQUE resolution strips the marker and sets ctx.oneShotLang.
 --
--- Scoped to TAZC_Lang.isSpeechChannel (say/whisper/yell/low) -- the same
+-- Scoped to TAZC_Lang.isSpeechChannel (say/whisper/yell/low): the same
 -- "physical fact of the channel" scoping checkSignedHands already uses,
 -- independent of the LanguagesEnabled master switch (shouldTransformChannel
 -- would swallow ASL's hands gate along with it; isSpeechChannel does not).
@@ -1425,7 +1488,7 @@ local function resolveOneShotLanguage(ctx)
 end
 
 -- buildMessageData call, roll-flag passthrough, disk logging (skipping
--- 'mood' -- private monologue never hits the log), and the /event identity
+-- 'mood' (private monologue never hits the log), and the /event identity
 -- scrub applied to the outbound copy (the disk log above keeps the real
 -- admin identity). Sets ctx.msgData.
 local function buildAndLog(ctx)
@@ -1441,7 +1504,7 @@ local function buildAndLog(ctx)
         msgData.isFumble = ctx.args.isFumble or false
     end
 
-    -- Log to disk -- but not private channels.
+    -- Log to disk, but not private channels.
     -- 'mood' (/you) is internal monologue, self-only, never transmitted to
     -- other players. Logging it to disk is a privacy leak. Skip.
     if channel ~= "mood" then
@@ -1453,7 +1516,7 @@ local function buildAndLog(ctx)
 
     -- /event identity scrub (v8.16.2). The log above keeps the real admin
     -- identity for the audit trail; the copy players receive carries none
-    -- of it. Event narration is the world speaking, not a character --
+    -- of it. Event narration is the world speaking, not a character,
     -- and the narrator may be standing masked among the players they're
     -- narrating to, so no name, colour, or position may ride along
     -- (anonymity is a headline mechanic; see TAZC_Anonymity).
@@ -1464,6 +1527,19 @@ local function buildAndLog(ctx)
         msgData.playerColor = TAZC_Config.ChannelColors.event or {235, 145, 205}
         msgData.coords = { x = 0, y = 0, z = 0 }
         dbg("processMessage: /event identity scrubbed from outbound copy")
+    end
+
+    -- Discord relay sidecar for general chat; see logChatRelay's doc
+    -- comment. Computed after the /event scrub above so the relay (an
+    -- external-facing copy, same audience as the radio relay) never carries
+    -- an identity players themselves wouldn't see either. Speaker's own tag,
+    -- same precedent as routeRadio's speakerOwnLangTag: a one-shot override
+    -- stands in for the persisted language, "english" collapses to nil
+    -- (nothing to redact).
+    if channel ~= "mood" then
+        local speakerOwnLangTag = ctx.oneShotLang or TAZC_Lang.getLanguage(msgData.username)
+        if speakerOwnLangTag == "english" then speakerOwnLangTag = nil end
+        logChatRelay(msgData, speakerOwnLangTag)
     end
 
     ctx.msgData = msgData
@@ -1544,20 +1620,20 @@ local function routeProximity(ctx)
 
     -- M2 fix: ASLEnabled going dormant mid-session (TAZC_Lang.isDormantSigned)
     -- forces the SAME clean pass-through LanguagesEnabled=false gives every
-    -- language -- an already-ASL speaker's palette has no phonology pools
+    -- language: an already-ASL speaker's palette has no phonology pools
     -- to fall back to the ordinary babble engine with, so "treat as their
     -- normal speech" means skip the transform pipeline entirely for them,
     -- not reroute them into a render path that would crash or misrender.
     -- E2: a one-shot override to a DIFFERENT language must not be caught by
     -- a dormant-ASL check that's really about the speaker's PERSISTED
-    -- language -- ctx.oneShotLang takes precedence, same rule as everywhere
+    -- language: ctx.oneShotLang takes precedence, same rule as everywhere
     -- else in this pipeline.
     if doBabble and TAZC_Lang.isDormantSigned(ctx.oneShotLang or TAZC_Lang.getLanguage(speakerUsername)) then
         doBabble = false
     end
     ctx.doBabble = doBabble
 
-    -- Modality (v1: ASL). A speaker property, not a per-receiver one --
+    -- Modality (v1: ASL). A speaker property, not a per-receiver one:
     -- everyone who perceives the message at all perceives the SAME
     -- modality, unlike the [LanguageName] tag below (gated on the receiver
     -- having identified the language). Stamped unconditionally so the
@@ -1566,7 +1642,7 @@ local function routeProximity(ctx)
     --
     -- B3 fix: stamped directly onto msgData (not just the sendChatToReceiver
     -- per-receiver copy below), because msgData ITSELF is what goes out,
-    -- unchanged, whenever doBabble is false -- including
+    -- unchanged, whenever doBabble is false, including
     -- Terror AustraliZ Chat.LanguagesEnabled=false, which used to leave a signed
     -- message with no modality field at all. Without it the client's sight
     -- gate (TAZC_Client.lua onChatMessage, keyed on msgData.modality ==
@@ -1575,7 +1651,7 @@ local function routeProximity(ctx)
     -- are physical facts about signing, not features the babble/
     -- translation engine gets to switch off.
     -- E2: a one-shot override (ctx.oneShotLang) stands in for the
-    -- persisted language for modality purposes too -- a one-shot "@asl"
+    -- persisted language for modality purposes too: a one-shot "@asl"
     -- message really is signed, for everyone who perceives it.
     local speakerModality = TAZC_Lang.isSignedLanguage(ctx.oneShotLang or TAZC_Lang.getLanguage(speakerUsername))
         and "signed" or nil
@@ -1607,7 +1683,7 @@ local function routeProximity(ctx)
             end
         else
             -- Always-on: same rule as the /translate command's sibling
-            -- load-failure line (TAZC_LangCommands.lua) -- a missing/broken
+            -- load-failure line (TAZC_LangCommands.lua): a missing/broken
             -- engine module is operator-visible, never silent.
             print(string.format(
                 "[TAZC][ERROR] translate-echo: TAZC_Translate module unavailable: %s",
@@ -1626,7 +1702,7 @@ local function routeProximity(ctx)
             if targetUsername == speakerUsername then
                 -- Speaker: their own language tag (they understand themselves),
                 -- plus the production-pass echo of what they actually managed
-                -- to say -- a learner hears their own broken speech, so
+                -- to say: a learner hears their own broken speech, so
                 -- fluency growth is felt. Falls back to the clean typed text
                 -- on any failure. No chunks: the speaker's comprehension
                 -- stays clean, no L2 styling needed.
@@ -1674,9 +1750,9 @@ local function routeProximity(ctx)
             end
             -- Additive signal for the client's one-time first-babble hint.
             -- True exactly when this utterance carried a real language (langTag
-            -- set -- the speaker wasn't speaking English) AND this specific
+            -- set, meaning the speaker wasn't speaking English) AND this specific
             -- listener didn't get the tag above (not native, hasn't
-            -- identified it yet) -- i.e. genuinely unlabeled babble for THIS
+            -- identified it yet), i.e. genuinely unlabeled babble for THIS
             -- receiver. Never true for the speaker's own echo (that branch
             -- always sets perReceiver.language whenever langTag is set) or
             -- for English speech (langTag nil). Nothing else reads this
@@ -1755,8 +1831,8 @@ local function routeProximity(ctx)
 end
 
 -- Only for say/yell/low/whisper; skipped (with a dbg note) for every other
--- channel -- same channel set and skip behavior as today. Builds the
--- emitter table (INCLUDING THE LEGACY radioFrequency FALLBACK VERBATIM --
+-- channel: same channel set and skip behavior as today. Builds the
+-- emitter table (INCLUDING THE LEGACY radioFrequency FALLBACK VERBATIM,
 -- deliberately pinned by a test in its current dead-in-practice form),
 -- applies weather interference, logs and self-echoes, then renders+degrades
 -- per receiver.
@@ -1772,19 +1848,19 @@ local function routeRadio(ctx)
     -- Computed authoritatively here (server always has the real speaking
     -- player object) and carried on the wire as senderIsFemale so a
     -- receiving client can render "a masculine/feminine voice" for a
-    -- cross-cell speaker it can't resolve to a local player object at all
-    -- -- see TAZC_Anonymity.anonymizeRadioMessageData. nil (not a boolean)
+    -- cross-cell speaker it can't resolve to a local player object at all;
+    -- see TAZC_Anonymity.anonymizeRadioMessageData. nil (not a boolean)
     -- if the read itself failed, so the client can fall back safely.
     local senderIsFemaleOk, senderIsFemale = pcall(function() return player:isFemale() end)
     if not senderIsFemaleOk or type(senderIsFemale) ~= "boolean" then
         senderIsFemale = nil
     end
 
-    -- Emotes never transmit as themselves -- an action isn't sound. But a
+    -- Emotes never transmit as themselves: an action isn't sound. But a
     -- speaker can carry a quoted line of actual dialogue over the radio from
     -- inside an emote (`/me scratches nose. "This is a message I want on the
     -- radio."`): pull just that quoted speech out and route it exactly like
-    -- a /say from here down (packet loss, language barrier, relay, bridge --
+    -- a /say from here down (packet loss, language barrier, relay, bridge,
     -- every one of them, since it IS the character's own spoken words, not a
     -- pretend voice). The plain narration and any **mood** aside are never
     -- radio content; extractQuoted() only looks inside "...". No quotes in
@@ -1867,7 +1943,7 @@ local function routeRadio(ctx)
 
     -- Signed modality doesn't transmit (spec ruling): a radio carries
     -- sound, not sight. Only checked once we know the player is actually
-    -- broadcasting -- an ASL speaker with no radio on them should never
+    -- broadcasting: an ASL speaker with no radio on them should never
     -- see this line. E2: a one-shot "@asl" override is signed too.
     if TAZC_Lang.isSignedLanguage(ctx.oneShotLang or TAZC_Lang.getLanguage(speakerUsername)) then
         dbg("processMessage: skipping radio (signed modality doesn't transmit)")
@@ -1888,7 +1964,7 @@ local function routeRadio(ctx)
 
     -- Language transform applies to IC speech channels (same channels as
     -- proximity above). Radio * babble order: babble first, then packet
-    -- loss -- per the locked design. Since babble is per-receiver, packet
+    -- loss, per the locked design. Since babble is per-receiver, packet
     -- loss now runs per-receiver too (was per-frequency in stable).
     -- Speaker's own tag (so self-echo and same-language listeners see it).
     -- E2: a one-shot override takes precedence, same as everywhere else.
@@ -1900,14 +1976,14 @@ local function routeRadio(ctx)
     -- share this single corruption, so one transmission reads identically
     -- everywhere it is witnessed. (Babble listeners still degrade per-receiver
     -- below: their text is unique to them, so there is nothing for a shared
-    -- roll to share.) This is the "one static per broadcast" model -- radio
+    -- roll to share.) This is the "one static per broadcast" model: radio
     -- packet loss is a property of the transmission, not of each listener.
     local canonicalStatic = TAZC_Radio.addPacketLoss(message, weatherMultiplier)
 
     -- Log radio transmissions with the ORIGINAL (pre-babble) message. Logs
     -- preserve intent; per-receiver renders are an ephemeral display layer.
-    -- The Discord relay sidecar (logRadioRelay) is written AFTER routing --
-    -- see the end of this function -- so its babble render's packet-loss roll
+    -- The Discord relay sidecar (logRadioRelay) is written AFTER routing
+    -- (see the end of this function) so its babble render's packet-loss roll
     -- can't perturb the per-receiver ZombRand sequence.
     for freq, _ in pairs(emitters) do
         logRadioMessage(msgData, freq, message)
@@ -1943,7 +2019,7 @@ local function routeRadio(ctx)
         dbg("processMessage: sent self-echo on %d", freq)
     end
 
-    -- Route to receivers (skip sender - they already got self-echo)
+    -- Route to receivers (skip sender; they already got self-echo)
     local radioSentCount = 0
     local radioSoundEmitted = {}
     local senderOnlineId = TAZC_Core.safe(function() return player:getOnlineID() end, -1)
@@ -1952,7 +2028,7 @@ local function routeRadio(ctx)
         local targetPlayer = onlinePlayers:get(i)
         local targetOnlineId = TAZC_Core.safe(function() return targetPlayer:getOnlineID() end, -2)
 
-        -- Skip sender - they already received self-echo above
+        -- Skip sender; they already received self-echo above
         if targetOnlineId == senderOnlineId then
             dbg("processMessage: skipping sender for radio routing (already got self-echo)")
         else
@@ -1969,7 +2045,7 @@ local function routeRadio(ctx)
                     -- gradient render lands on the radio too. The flat string
                     -- on the wire is derived from the degraded chunks so the
                     -- two stay positionally consistent.
-                    -- v8.16.1: no opts -- radio carries no address signal, so
+                    -- v8.16.1: no opts: radio carries no address signal, so
                     -- acquisition stays at parity weight (addressed = nil)
                     -- rather than penalizing legitimate radio conversation.
                     --
@@ -1978,11 +2054,11 @@ local function routeRadio(ctx)
                     -- gate the render call on `targetUsername` being truthy
                     -- and send the RAW, un-rendered `message` whenever a
                     -- listener's username couldn't be resolved (a
-                    -- getUsername() failure caught by TAZC_Core.safe) --
+                    -- getUsername() failure caught by TAZC_Core.safe),
                     -- exactly the "can't resolve the listener's
                     -- comprehension" case, and it was failing OPEN (clear
                     -- text) instead of closed (babble). routeProximity next
-                    -- door has no such special case -- it calls
+                    -- door has no such special case: it calls
                     -- renderForReceiver unconditionally and lets a nil
                     -- receiverUsername fall through TAZC_Lang.isNative(nil, ..)
                     -- = false, which the render pipeline already treats as
@@ -2100,19 +2176,19 @@ local function routeRadio(ctx)
     -- the relay's babble render + packet loss draws ZombRand, and rolling it
     -- here (rather than before the receiver loop) keeps every in-game
     -- receiver's corruption byte-identical to what it would be without the
-    -- relay -- the relay is a pure output side-effect, not a gameplay roll.
+    -- relay: the relay is a pure output side-effect, not a gameplay roll.
     --
     -- The relay is the LAST stage before Discord, and a Discord reader can
-    -- never be assumed to speak the language -- so foreign speech must never
+    -- never be assumed to speak the language, so foreign speech must never
     -- arrive there as readable English (Emily's ruling, 2026-07-13: "if it
     -- arrives to Discord it should not be English"). observerBabble
-    -- full-babbles the whole utterance in the speaker's palette -- a boundary
+    -- full-babbles the whole utterance in the speaker's palette: a boundary
     -- guarantee independent of the speaker's fluency, so a learner's
     -- English-fallback words can't leak; only *emote*/((OOC)) markers survive.
     -- Gated on the speaker's own non-English tag alone (NOT the per-receiver
     -- doBabble flag): a non-English line is scrubbed of English before Discord
     -- even with the language barrier's master switch off. observerBabble
-    -- returns nil for English -- the relay then keeps the shared canonical
+    -- returns nil for English; the relay then keeps the shared canonical
     -- static, byte-identical to every clear-text witness; for a non-English
     -- language whose palette can't load it also returns nil and we redact to
     -- static rather than leak plaintext. The clean copy after the TAB stays
@@ -2129,7 +2205,7 @@ local function routeRadio(ctx)
     end
     -- Extension bridge dispatch (TAZC_Bridge): same per-frequency loop and
     -- the same already-safety-scrubbed relayDegraded text as the relay log
-    -- above -- external listeners see no more than the Discord relay does.
+    -- above: external listeners see no more than the Discord relay does.
     local senderX = TAZC_Core.safe(function() return player:getX() end, nil)
     local senderY = TAZC_Core.safe(function() return player:getY() end, nil)
     local senderZ = TAZC_Core.safe(function() return player:getZ() end, nil)
@@ -2159,15 +2235,15 @@ local function routeRadio(ctx)
     dbg("processMessage: radio complete, sent %d radio messages", radioSentCount)
 end
 
--- Hands gate (R-A7): ASL needs a free hand. Server-reliable accessors --
+-- Hands gate (R-A7): ASL needs a free hand. Server-reliable accessors:
 -- getPrimaryHandItem/getSecondaryHandItem, the same pair TAZC_Radio's own
 -- hand scan already trusts server-side (shared/TAZC_Radio.lua ~523-524).
 -- Belt/attached items are NOT consulted (documented flaky server-side
 -- there too). Checked once, before the message is even built/logged, so a
--- blocked line never reaches anyone -- not even the speaker's own echo.
+-- blocked line never reaches anyone, not even the speaker's own echo.
 --
 -- B3 fix: gated on isSpeechChannel (channel-set only), NOT
--- shouldTransformChannel -- that also folds in Terror AustraliZ Chat.LanguagesEnabled,
+-- shouldTransformChannel: that also folds in Terror AustraliZ Chat.LanguagesEnabled,
 -- and whether you physically have a free hand to sign with has nothing to
 -- do with whether the babble/translation engine is switched on. Under
 -- LanguagesEnabled=false this gate used to no-op entirely, letting a
@@ -2177,7 +2253,7 @@ local function checkSignedHands(ctx)
     local player = ctx.player
     local username = TAZC_Core.safe(function() return player:getUsername() end, nil)
     -- E2 one-shot override (ctx.oneShotLang), when present, stands in for
-    -- the persisted language here too -- a one-shot "@asl ..." must face
+    -- the persisted language here too: a one-shot "@asl ..." must face
     -- the SAME hands-full physical gate a persisted ASL speaker does.
     local effectiveLang = ctx.oneShotLang or TAZC_Lang.getLanguage(username)
     if not TAZC_Lang.isSignedLanguage(effectiveLang) then return ctx end
@@ -2186,12 +2262,12 @@ local function checkSignedHands(ctx)
     local secondary = TAZC_Core.safe(function() return player:getSecondaryHandItem() end, nil)
 
     -- M8: a two-handed weapon (shotgun, sledgehammer, ...) may occupy only
-    -- the primary slot while functionally locking up both hands -- whether
+    -- the primary slot while functionally locking up both hands: whether
     -- getSecondaryHandItem() also reflects that (returning the same item)
     -- or reads nil (primary alone, off-hand technically "empty" but
     -- unusable) is unconfirmed. LIVE-VERIFICATION-NEEDED (cobra), same
     -- class of gap as the Deaf trait accessor (TAZC_Anonymity.
-    -- localPlayerIsDeaf) -- until then this wraps defensively: if the
+    -- localPlayerIsDeaf); until then this wraps defensively: if the
     -- primary item exposes isTwoHandWeapon(), a true reading is treated as
     -- "no free hand" even when secondary alone reads nil. An errored or
     -- absent read falls through to the plain primary+secondary check
@@ -2202,9 +2278,9 @@ local function checkSignedHands(ctx)
     end, false)
 
     if (primary and secondary) or primaryIsTwoHanded then
-        dbg("processMessage: signed message blocked -- both hands full")
+        dbg("processMessage: signed message blocked: both hands full")
         sendServerCommand(player, "TAZC", "SystemMessage", {
-            message = "Your hands are full \226\128\148 nothing can be said with them.",
+            message = "Your hands are full. Nothing can be said with them.",
             color = {255, 100, 100},
         })
         return nil
@@ -2358,12 +2434,12 @@ ServerCommands.BioSyncAll = function(player, args)
 end
 
 -- ============================================================================
--- NAME (real rename) -- broadcast-only relay
+-- NAME (real rename): broadcast-only relay
 -- Unlike Bio/Desc above, TAZC owns no store for this: forename/surname are
 -- real vanilla descriptor fields the client already applied to its own
 -- character and pushed via sendPlayerStatsChange() before this command ever
 -- arrives (see TAZC_Bio.saveName). This ping carries no name data on
--- purpose -- every other client just drops its cached copy of this
+-- purpose: every other client just drops its cached copy of this
 -- username's name and re-reads the (by then engine-synced) descriptor
 -- itself. Nothing to validate or persist here.
 -- ============================================================================
@@ -2437,7 +2513,7 @@ end
 -- ============================================================================
 -- PERSONAL NOTES COMMANDS
 -- Private. The viewer is ALWAYS the authenticated sender username, never a
--- field from the client -- so a player can only ever read or write their own
+-- field from the client, so a player can only ever read or write their own
 -- notes, and NoteData only ever flows back to the author.
 -- ============================================================================
 
@@ -2466,7 +2542,7 @@ ServerCommands.NoteSave = function(player, args)
     -- Confirm to the author only (private).
     sendServerCommand(player, "TAZC", "NoteData", { target = target, note = note })
 
-    -- Only log an actual note being written, not a clear (note == "") --
+    -- Only log an actual note being written, not a clear (note == ""):
     -- clears aren't the moderation-relevant case this log exists for, and
     -- would just be noise.
     if note ~= "" then
@@ -2497,7 +2573,7 @@ end
 -- automatically by the client on what it believed was a fresh character.
 -- Removed entirely: nothing server-side actually verified the caller was
 -- a genuine fresh character, so a modified client could call it mid-life
--- to erase notes other players wrote about it -- defeating the point of
+-- to erase notes other players wrote about it, defeating the point of
 -- private notes as a moderation/reputation signal. It also would have
 -- conflicted with a planned respawn/lives system where a new life is
 -- mechanically a new character but NOT a new identity (standing carries
@@ -2507,7 +2583,7 @@ end
 -- Both commands below take a raw account USERNAME (not a forename/online-
 -- roster lookup like /lang grant uses) so staff can review or clear a
 -- currently-offline account's history too, not only someone online right
--- now. Admin-gated server-side via TAZC_Core.isAdmin -- the client's own
+-- now. Admin-gated server-side via TAZC_Core.isAdmin: the client's own
 -- localAccessLevel() check in TAZC_Input.lua is a cosmetic early-out only.
 -- ============================================================================
 
@@ -2576,6 +2652,117 @@ ServerCommands.AdminClearNotesAbout = function(player, args)
     end
 end
 
+-- Cap on /findradio's reply: a busy map could in principle produce a long
+-- list; this keeps one lookup from flooding chat, same spirit as other
+-- admin tools in this file.
+local FIND_RADIOS_MAX_ENTRIES = 30
+
+-- How far around each online player to look for ground radios. Ground
+-- radios only have live device state while their chunk is loaded, which
+-- only happens near an online player, so this doesn't need to be map-wide --
+-- it only needs to comfortably cover a loaded chunk cluster around one.
+local FIND_RADIOS_GROUND_SCAN_RANGE = 40
+
+--[[
+    /findradio [frequency] -- admin-only live locator for "I can hear a
+    broadcast but the radio isn't anywhere I can see." Scans every online
+    player's carried radios, vehicle radio (if any), and nearby ground
+    radios for ones currently armed to transmit (TAZC_Radio.canEmit:
+    powered on, two-way, mic unmuted), optionally filtered to one frequency.
+    Reports source type, frequency, and location so staff can go look.
+
+    Deliberately reports "armed to transmit" (device state), not "mid-
+    transmission right now": the passive-broadcast model (see
+    TAZC_Radio.lua's header) means a ground/vehicle radio only actually
+    carries sound the instant someone speaks near it, so there's no
+    separate "is transmitting this second" state to poll for those. A
+    player's OWN carried radio is the one case where "armed to transmit"
+    and "actively transmitting" are the same thing (their mic picks up
+    their own voice continuously while unmuted).
+]]
+ServerCommands.AdminFindRadios = function(player, args)
+    if not player then return end
+    if not TAZC_Core.isAdmin(player) then
+        sendServerCommand(player, "TAZC", "SystemMessage", {
+            message = "/findradio is admin-only.", color = {255, 100, 100}
+        })
+        return
+    end
+
+    local freqFilter = type(args) == "table" and tonumber(args.frequency) or nil
+
+    local entries = {}
+    local seenKey = {}
+    local function addEntry(entry)
+        if freqFilter and entry.frequency ~= freqFilter then return end
+        if #entries >= FIND_RADIOS_MAX_ENTRIES then return end
+        local key = entry.source .. "_" .. tostring(entry.frequency) .. "_" ..
+            math.floor(entry.x) .. "_" .. math.floor(entry.y) .. "_" .. math.floor(entry.z)
+        if seenKey[key] then return end
+        seenKey[key] = true
+        table.insert(entries, entry)
+    end
+
+    local onlinePlayers = getOnlinePlayers()
+    if onlinePlayers then
+        for i = 0, onlinePlayers:size() - 1 do
+            local onlinePlayer = onlinePlayers:get(i)
+            if onlinePlayer then
+                local px = TAZC_Core.safe(function() return onlinePlayer:getX() end, nil)
+                local py = TAZC_Core.safe(function() return onlinePlayer:getY() end, nil)
+                local pz = TAZC_Core.safe(function() return onlinePlayer:getZ() end, nil)
+
+                if px and py and pz then
+                    -- Carried radios
+                    for _, radio in ipairs(TAZC_Radio.getAllPlayerRadios(onlinePlayer)) do
+                        if TAZC_Radio.canEmit(radio) then
+                            addEntry({
+                                source = "player", frequency = radio.frequency,
+                                x = px, y = py, z = pz,
+                                who = getCharacterName(onlinePlayer),
+                            })
+                        end
+                    end
+
+                    -- Vehicle radio
+                    local vehicle = TAZC_Core.safe(function() return onlinePlayer:getVehicle() end, nil)
+                    if vehicle then
+                        local radioState = TAZC_Radio.getVehicleRadio(vehicle)
+                        if radioState and TAZC_Radio.canEmit(radioState) then
+                            addEntry({
+                                source = "vehicle", frequency = radioState.frequency,
+                                x = radioState.position.x, y = radioState.position.y, z = radioState.position.z,
+                                who = getCharacterName(onlinePlayer) .. "'s vehicle",
+                            })
+                        end
+                    end
+
+                    -- Ground radios near this player
+                    for _, radio in ipairs(TAZC_Radio.getGroundRadios(px, py, pz, FIND_RADIOS_GROUND_SCAN_RANGE)) do
+                        if TAZC_Radio.canEmit(radio) and radio.position then
+                            addEntry({
+                                source = "ground", frequency = radio.frequency,
+                                x = radio.position.x, y = radio.position.y, z = radio.position.z,
+                                who = nil,
+                            })
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    table.sort(entries, function(a, b) return a.frequency < b.frequency end)
+
+    dbg("AdminFindRadios: %s found %d live radio(s)%s",
+        TAZC_Core.safe(function() return player:getUsername() end, "?"), #entries,
+        freqFilter and (" on " .. string.format("%.2f", freqFilter / 1000) .. "MHz") or "")
+
+    sendServerCommand(player, "TAZC", "AdminFindRadiosResult", {
+        entries = entries, frequency = freqFilter,
+    })
+end
+
 --[[
     Server-authoritative boredom reduction.
     Client sends request when hearing others talk; server modifies the stat.
@@ -2633,14 +2820,14 @@ end
 
     Client->server commands fired by the right-click context menu's
     "Languages >" submenu. Both forward to TAZC_LangCommands' shared
-    runGrantNative/runRevokeNative cores -- the same admin gate, language
+    runGrantNative/runRevokeNative cores, the same admin gate, language
     validation, and response text as the /lang grant|revoke chat command,
     single-sourced (the two transports had drifted otherwise). This
     listener's own job is arg-shape defense only (C15: a malicious client
     can send anything).
 
     args:
-      target   = string (username -- NOT forename; client sends the
+      target   = string (username, NOT forename; client sends the
                  IsoPlayer:getUsername() directly so no resolution needed)
       language = string (lowercase language id)
 ]]
@@ -2681,7 +2868,7 @@ end
 -- (TAZC_Config.Languages.deathReset: notify / auto / off).
 --
 -- Detection runs on every client command (one getHoursSurvived call on the
--- fast path -- same cost class as the getUsername in OnClientCommand's dbg
+-- fast path, same cost class as the getUsername in OnClientCommand's dbg
 -- line). A character under FRESH_HOURS_WINDOW game-hours survived is
 -- brand-new; a merely-reconnecting living character always has more, so a
 -- living character can NEVER trip this. Two guards keep it from firing
@@ -2689,7 +2876,7 @@ end
 -- character is seen past the window, i.e. effectively by the username's
 -- NEXT character) and a per-character getModData stamp. B42 MP modData
 -- persists unreliably (see the bio storage note above), but losing the
--- stamp only risks a repeat on a still-fresh character -- the hours gate
+-- stamp only risks a repeat on a still-fresh character; the hours gate
 -- holds regardless.
 -- ============================================================================
 
@@ -2707,7 +2894,7 @@ local freshHandled = {}   -- [username] = true once the current character has
 
 -- Any language state worth handling? A speaking choice, a native grant
 -- beyond the english baseline, or any acquisition data (partial progress
--- included -- the same inventory /lang reset previews).
+-- included, the same inventory /lang reset previews).
 local function hasLanguageState(username)
     if TAZC_Lang.getLanguage(username) ~= "english" then return true end
     if #TAZC_Lang.getNativeLanguages(username) > 1 then return true end
@@ -2746,7 +2933,7 @@ local function checkFreshCharacter(player)
     dbg("checkFreshCharacter: fresh character for %s (%.2f hours survived), handing to TAZC_Lang",
         username, hours)
     -- handleFreshCharacter's own inner pcall only narrates to dbg, which is
-    -- DEBUG-gated -- with debug off, an uncaught error here would otherwise
+    -- DEBUG-gated; with debug off, an uncaught error here would otherwise
     -- vanish at every layer.
     local ok, err = pcall(TAZC_Lang.handleFreshCharacter, player)
     if not ok then
@@ -2801,7 +2988,7 @@ local function OnServerStarted()
     TAZC_Acquisition.setProfile("live")
 
     -- v8.16.2: learning-speed knob (AcquisitionSpeed sandbox option),
-    -- layered over the profile -- same injection rationale as above.
+    -- layered over the profile, same injection rationale as above.
     local speed = (TAZC_Config.Acquisition and TAZC_Config.Acquisition.speed)
         or "default"
     TAZC_Acquisition.setSpeed(speed)
@@ -2813,7 +3000,7 @@ Events.OnServerStarted.Add(OnServerStarted)
 -- Internal contract: exposed for the offline harness (dispatch-guard tests).
 TAZC_Server._ServerCommands = ServerCommands
 
--- Internal contract: exposed for the offline harness -- pins that this
+-- Internal contract: exposed for the offline harness; pins that this
 -- table's actual key set agrees with TAZC_Core.SERVER_SLASH_COMMANDS, the
 -- same array TAZC_Input.isMCServerCommand's forward check consumes.
 TAZC_Server._SlashHandlers = SLASH_HANDLERS
@@ -2821,7 +3008,7 @@ TAZC_Server._SlashHandlers = SLASH_HANDLERS
 -- ============================================================================
 -- ACQUISITION ENGINE WIRING (composition root)
 -- ============================================================================
--- TAZC_Acquisition is engine-pure -- no PZ globals, no Events access of its
+-- TAZC_Acquisition is engine-pure: no PZ globals, no Events access of its
 -- own (docs/ARCHITECTURE.md, "Engine purity"). Its boot-time load/migrate
 -- and its periodic disk flush are therefore registered HERE rather than
 -- inside the engine, the same injection pattern as TAZC_Acquisition.setProfile/

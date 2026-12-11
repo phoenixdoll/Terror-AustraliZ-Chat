@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Client Main
+    Terror AustraliZ Chat: Client Main
     
     The client-side coordinator for Terror AustraliZ Chat. Receives messages from server,
     manages UI elements (bubbles, typing indicators, chat panel), and integrates
@@ -25,6 +25,7 @@ local TAZC_ChatPanel = require("TAZC_ChatPanel")
 local TAZC_Bubble = require("TAZC_Bubble")
 local TAZC_Input = require("TAZC_Input")
 local TAZC_Typing = require("TAZC_Typing")
+local TAZC_DogNameplate = require("TAZC_DogNameplate")
 local TAZC_Anonymity = require("TAZC_Anonymity")
 local TAZC_Bio = require("TAZC_Bio")
 local TAZC_BabbleHint = require("TAZC_BabbleHint")
@@ -81,7 +82,7 @@ local vanillaTabMapCache = nil
 -- (hookWorldMessage, vanilla's own canned text) and routeVanillaChatLine
 -- (a vanilla-parsed chat line reaching MC outside its normal pipeline).
 -- This is the closest honest signal either can reach for "is this speaker
--- currently signing" without a server round-trip -- last KNOWN, not a live
+-- currently signing" without a server round-trip. Last KNOWN, not a live
 -- read; self-corrects on the speaker's next real utterance either way.
 local lastKnownModality = {}
 
@@ -186,7 +187,7 @@ local function showBubble(player, message, channel, hideAvatar, characterName, i
     end
     
     -- Create new bubble (pass hideAvatar flag and characterName for anonymous
-    -- emote handling; isAnonymous gates the custom PNG portrait -- masked
+    -- emote handling; isAnonymous gates the custom PNG portrait: masked
     -- speakers keep the 3D-model fallback, which leaks nothing)
     local bubble = TAZC_Bubble:new(player, message, channel, hideAvatar, characterName, isAnonymous, modality)
     
@@ -419,7 +420,7 @@ end
 
 -- Cooldown for boredom reduction requests. With default reductionAmount=100
 -- (full cure per message), there's zero gameplay value in firing more than
--- once per window -- you're already at zero boredom. In a 10-person scene
+-- once per window: you're already at zero boredom. In a 10-person scene
 -- without this throttle, one message generated N*(N-1) = 90 server commands.
 local BOREDOM_COOLDOWN_MS = 30 * 1000
 local lastBoredomRequestMs = 0
@@ -427,7 +428,7 @@ local lastBoredomRequestMs = 0
 --[[
     B42 Boredom Reduction (Server-Authoritative)
     
-    Client-side stat changes don't persist in B42 MP - server overwrites them.
+    Client-side stat changes don't persist in B42 MP; server overwrites them.
     We send a request to the server, which performs the actual stat modification.
     
     Fix for C9 (0.8.0): throttled to once per 30s. Reduces RCP pressure in
@@ -465,13 +466,13 @@ local function onChatMessage(msgData)
     -- Get speaker player for anonymity check and bubble display
     local player = getPlayerByUsername(msgData.username)
 
-    -- Signing gesture (v1, presentation-only -- see TAZC_SignGesture.lua's
+    -- Signing gesture (v1, presentation-only; see TAZC_SignGesture.lua's
     -- header for why this echo IS the send seam). Runs before every
     -- early-return below (sight gate, Deaf reception, etc.) on purpose:
     -- this is about the SENDER's own body animating, not about what any
     -- receiver can perceive, so it must not depend on those gates.
-    -- Fail-safe: the whole thing is TAZC_Core.safe-wrapped (real pcall) --
-    -- a bad emote name or a playEmote error does nothing and never
+    -- Fail-safe: the whole thing is TAZC_Core.safe-wrapped (real pcall).
+    -- A bad emote name or a playEmote error does nothing and never
     -- touches chat.
     TAZC_Core.safe(function()
         local localPlayer = getPlayer()
@@ -503,11 +504,11 @@ local function onChatMessage(msgData)
     end
 
     -- Sight gate (R-A2) + Deaf reception (R-A6/R-A9). Spoken/whisper/low/
-    -- yell only -- emote/do are narration, not speech or signing.
+    -- yell only; emote/do are narration, not speech or signing.
     local speechChannels = {say = true, yell = true, low = true, whisper = true}
     if speechChannels[msgData.channel] then
-        -- M4/M6: remember every speaker's modality -- see
-        -- lastKnownModality's declaration above. msgData.username is the
+        -- M4/M6: remember every speaker's modality (see
+        -- lastKnownModality's declaration above). msgData.username is the
         -- real login username (anonymizeMessageData above never touches
         -- it, only characterName/isAnonymous/etc.), so this stays keyed
         -- correctly even for a masked/distant speaker.
@@ -516,11 +517,24 @@ local function onChatMessage(msgData)
         end
 
         if msgData.modality == "signed" then
-            -- Fail-closed (R-A3): cannot verify sight -> not shown at all.
-            if not TAZC_Anonymity.canSee(player) then
-                dbg("onChatMessage: signed message suppressed -- no line of sight")
+            -- Tiered sight gate (R-A2/R-A3), not a binary canSee() check:
+            -- canSee()/checkCanSeeClient conflates true wall occlusion with
+            -- facing-direction/vision-cone/depth-buffer false negatives, and
+            -- the binary form was suppressing nearly all signed comprehension
+            -- in practice. Players could produce full ASL sentences but
+            -- almost never understand one signed back. See
+            -- TAZC_Anonymity.signedReception's doc comment for the ladder.
+            local sig = TAZC_Anonymity.signedReception(player)
+            if sig.mode == "nothing" then
+                dbg("onChatMessage: signed message suppressed: out of range/sight")
                 return
+            elseif sig.mode == "presence" then
+                local who = (msgData.characterName and msgData.characterName ~= "")
+                    and msgData.characterName or "Someone"
+                msgData.message = who .. "'s hands are moving, too far to make out"
+                msgData.chunks = nil
             end
+            -- sig.mode == "full" falls through to normal rendering below.
         else
             local deaf = TAZC_Anonymity.deafReception(player)
             if deaf.mode == "nothing" then
@@ -536,15 +550,15 @@ local function onChatMessage(msgData)
                 msgData.message = TAZC_Lipread.gapify(msgData.message, msgData.timestamp or 0)
                 msgData.chunks = nil  -- gapify works on flat text; stale L2 chunk coloring would desync
             end
-            -- "full": not Deaf (or the sandbox has it off) -- unaffected.
+            -- "full": not Deaf (or the sandbox has it off); unaffected.
         end
     end
 
     -- Language tag (Unstable). Server marks deliveries with msgData.language
     -- only once the receiver has identified the language (acquired at least
     -- one word in it). Until then, non-comprehenders see babbled text with
-    -- no label — they can guess from the phonetic texture (French vs Slavic
-    -- vs Turkish sound distinct) but the engine doesn't name it for them.
+    -- no label. They can guess from the phonetic texture (French vs Slavic
+    -- vs Turkish sound distinct), but the engine doesn't name it for them.
     -- Prefix here so both the chat panel and the bubble pick it up.
     -- 
     -- Two paths:
@@ -573,13 +587,13 @@ local function onChatMessage(msgData)
     --
     -- The mod's one proactive "you're learning" notice (AcquisitionMoment's
     -- firstInLanguage) deliberately never fires for a listener who hasn't
-    -- acquired a single word yet -- so a brand-new player's FIRST contact
+    -- acquired a single word yet, so a brand-new player's FIRST contact
     -- with the headline babble mechanic explains nothing; it just sounds
     -- broken. This fires exactly once per character, the first time
     -- msgData.babbled is true (TAZC_Server's additive signal for "genuinely
     -- unlabeled babble, for THIS listener") and it isn't the listener's own
     -- speech. TAZC_BabbleHint is the pure, offline-testable decision; the
-    -- once-flag persists via the local player's modData -- the same
+    -- once-flag persists via the local player's modData, the same
     -- per-character-stamp idiom TAZC_Server.checkFreshCharacter already uses.
     TAZC_Core.safe(function()
         local localPlayer = getPlayer()
@@ -591,7 +605,7 @@ local function onChatMessage(msgData)
                 TAZC_ChatPanel.addMessage({
                     channel = "system",
                     characterName = "",
-                    message = "You don't recognize that tongue -- yet. "
+                    message = "You don't recognize that tongue yet. "
                         .. "Keep listening; /lang shows what you "
                         .. "understand so far.",
                     timestamp = os.time(),
@@ -651,18 +665,18 @@ local function onRadioMessage(msgData)
         dbg("onRadioMessage: self-echo, chat only")
     end
 
-    -- Deaf gate (R-A6/M1): radio is voice-only and disembodied -- there are
+    -- Deaf gate (R-A6/M1): radio is voice-only and disembodied: there are
     -- no lips to read, so unlike face-to-face speech (which still gets a
     -- presence line or a gappy lipread render depending on sight/distance,
     -- see onChatMessage + TAZC_Anonymity.deafReception) a Deaf receiver gets
     -- NOTHING from radio at all: no chat line, no bubble, no boredom tick.
-    -- The speaker's own self-echo is exempt -- this suppresses HEARING
+    -- The speaker's own self-echo is exempt: this suppresses HEARING
     -- someone else's radio voice, not the courtesy reflection of what the
     -- Deaf player themselves just transmitted.
     if not isSelfEcho
        and TAZC_Config.liveSandbox("DeafTraitEnforced", true) ~= false
        and TAZC_Anonymity.localPlayerIsDeaf() then
-        dbg("onRadioMessage: suppressed entirely for a Deaf receiver -- radio has no lips to read")
+        dbg("onRadioMessage: suppressed entirely for a Deaf receiver: radio has no lips to read")
         return
     end
 
@@ -698,12 +712,12 @@ local function onRadioMessage(msgData)
         -- recognisable however far the speaker is, and a mask hides your
         -- face, not your voice. The real name the server sent in
         -- panelData.characterName is shown whenever the speaker can be
-        -- resolved. When they can't (cross-cell -- no local player object
+        -- resolved. When they can't (cross-cell, no local player object
         -- to identify at all), anonymizeRadioMessageData renders a
         -- masculine/feminine voice descriptor from the server-computed
         -- senderIsFemale flag instead of the generic fallback. (See
-        -- TAZC_Anonymity.anonymizeRadioMessageData -- the mask branch is
-        -- still gone; reserved for a future craftable voice-modulator item,
+        -- TAZC_Anonymity.anonymizeRadioMessageData. The mask branch is
+        -- still gone, reserved for a future craftable voice-modulator item,
         -- not clothing.)
         local speaker = getPlayerByUsername(msgData.senderUsername)
         TAZC_Anonymity.anonymizeRadioMessageData(panelData, speaker)
@@ -769,6 +783,44 @@ ClientCommands.SystemMessage = function(args)
     TAZC_ChatPanel.systemMessage(args.message, { color = args.color, chunks = args.chunks })
 end
 
+-- Reply to /findradio [frequency] (TAZC_Input.lua's send, TAZC_Server.lua's
+-- admin-gated AdminFindRadios), printed as plain system-message lines,
+-- same posture as AdminNotesAboutResult (TAZC_Bio.lua): a moderation lookup
+-- run occasionally, not a window worth building right now.
+local FIND_RADIOS_SOURCE_LABEL = {
+    player = "carried by", vehicle = "in vehicle of", ground = "on the ground",
+}
+
+ClientCommands.AdminFindRadiosResult = function(args)
+    if not args then return end
+    if not TAZC_ChatPanel or not TAZC_ChatPanel.systemMessage then return end
+
+    local entries = args.entries or {}
+    local freqLabel = args.frequency and (string.format("%.2f", args.frequency / 1000) .. "MHz") or nil
+
+    if #entries == 0 then
+        TAZC_ChatPanel.systemMessage(
+            freqLabel and ("No live radios found on " .. freqLabel .. ".")
+                or "No live radios found.",
+            { color = {200, 200, 200} })
+        return
+    end
+
+    TAZC_ChatPanel.systemMessage(
+        (freqLabel and ("Live radios on " .. freqLabel .. " ") or "Live radios ") ..
+            "(" .. #entries .. "):",
+        { color = {200, 200, 200} })
+    for _, entry in ipairs(entries) do
+        local mhz = string.format("%.2f", (entry.frequency or 0) / 1000)
+        local label = FIND_RADIOS_SOURCE_LABEL[entry.source] or entry.source
+        local who = entry.who and (" " .. label .. " " .. entry.who) or (" " .. label)
+        local pos = string.format("(%d, %d, %d)", entry.x or 0, entry.y or 0, entry.z or 0)
+        TAZC_ChatPanel.systemMessage(
+            "  " .. mhz .. "MHz," .. who .. " " .. pos,
+            { color = {200, 200, 200} })
+    end
+end
+
 -- ============================================================================
 -- ACQUISITION MOMENTS (v8.16.1)
 -- 
@@ -776,7 +828,7 @@ end
 -- listener acquires new words; the payload carries milestone flags shaped
 -- to the 8.17 spec (firstInLanguage, comprehension band crossings). This
 -- handler fires quiet, immersive observations at the milestones that
--- matter -- not on every individual word (the per-word honey-gold render
+-- matter, not on every individual word (the per-word honey-gold render
 -- bracket carries that signal), but on the moments that mark real shifts
 -- in comprehension. The tone is internal observation, not game notification.
 -- ============================================================================
@@ -789,12 +841,12 @@ ClientCommands.AcquisitionMoment = function(args)
     if not lang or lang == "" then return end
     local displayLang = TAZC_LangRegistry.displayName(lang)
 
-    -- Quiet gold -- warm enough to read as positive, muted enough to sit
+    -- Quiet gold: warm enough to read as positive, muted enough to sit
     -- below the honey-gold per-word reward in visual hierarchy.
     local momentColor = {210, 190, 140}
 
     -- First acquisition in this language: the moment the noise becomes
-    -- speech. Ties to the language-identification gating -- the [Turkish]
+    -- speech. Ties to the language-identification gating: the [Turkish]
     -- tag just appeared in their chat for the first time.
     if args.firstInLanguage then
         TAZC_ChatPanel.addMessage({
@@ -970,7 +1022,7 @@ local function suppressVanillaViews()
                         viewInfo.view:setWidth(0)
                     end
                 end
-                -- Leave Admin view alone - vanilla handles it
+                -- Leave Admin view alone; vanilla handles it
             end
         end
     end
@@ -992,7 +1044,7 @@ end
     TAZC_Server's own ChatMessage pipeline, so this is their only anonymity
     checkpoint.
 
-    Internal contract: exposed as TAZC_Client._routeVanillaChatLine -- the
+    Internal contract: exposed as TAZC_Client._routeVanillaChatLine. The
     offline test harness has no ISChat to hook through, so tests call this
     directly instead of round-tripping through hookVanillaChat.
 
@@ -1020,7 +1072,7 @@ local function routeVanillaChatLine(channel, charName, text)
     if speakerPlayer then
         TAZC_Anonymity.anonymizeMessageData(panelData, speakerPlayer)
     else
-        -- Parsed name matched no online player -- can't verify mask/distance
+        -- Parsed name matched no online player: can't verify mask/distance
         -- against a real speaker, so fail closed instead of trusting the
         -- raw vanilla string.
         panelData.characterName = TAZC_Anonymity.Config.maskedName
@@ -1029,7 +1081,7 @@ local function routeVanillaChatLine(channel, charName, text)
     end
 
     -- M6 fix: this path never touches TAZC_Server's language pipeline, so
-    -- `text` here is always the speaker's TRUE raw content -- it never ran
+    -- `text` here is always the speaker's TRUE raw content. It never ran
     -- the signed comprehension ladder (gesture-prose/gloss/fingerspell) or
     -- the sight gate. lastKnownModality (shared with M4's Q-shout fix) is
     -- the closest honest signal available for "is this speaker currently
@@ -1037,8 +1089,8 @@ local function routeVanillaChatLine(channel, charName, text)
     -- signed fails CLOSED: no verified sight -> nothing at all (matches
     -- onChatMessage's own sight gate, and canSee's self-exemption means a
     -- signer reaching this path about THEMSELVES still sees it fine);
-    -- sighted -> a neutral presence line only, never the real content --
-    -- showing raw text here would bypass every comprehension/sight rule
+    -- sighted -> a neutral presence line only, never the real content.
+    -- Showing raw text here would bypass every comprehension/sight rule
     -- the real pipeline enforces.
     local speechChannelsForVanilla = {say = true, yell = true, low = true, whisper = true, shout = true}
     if speechChannelsForVanilla[channel] then
@@ -1049,7 +1101,7 @@ local function routeVanillaChatLine(channel, charName, text)
         end
         if lastKnownModality[knownUsername] == "signed" then
             if not speakerPlayer or not TAZC_Anonymity.canSee(speakerPlayer) then
-                dbg("routeVanillaChatLine: signed line suppressed -- no line of sight")
+                dbg("routeVanillaChatLine: signed line suppressed: no line of sight")
                 return true
             end
             local who = (panelData.characterName and panelData.characterName ~= "")
@@ -1065,7 +1117,7 @@ local function routeVanillaChatLine(channel, charName, text)
     -- "[Yell]" line reaching this client is not proof the speaker is
     -- actually nearby. B42's own radio system can relay the exact same
     -- vanilla-formatted line to a player who only heard it because they're
-    -- carrying a tuned radio -- Q-shout has no MC-side radio path of its
+    -- carrying a tuned radio. Q-shout has no MC-side radio path of its
     -- own (its canned callout text never touches TAZC_Server's pipeline; see
     -- the Q-shout hook above), so this text-only interception point has no
     -- other signal to tell "heard in person" from "picked up on a radio".
@@ -1078,8 +1130,8 @@ local function routeVanillaChatLine(channel, charName, text)
     -- their own callout play back) and fails closed (any pcall error,
     -- missing Z-level match, or a false checkCanSeeClient all resolve to
     -- "not verified"). A verified, same-floor, unobstructed line of sight
-    -- is the one thing this interception point can actually confirm --
-    -- if a shout's speaker could be heard within normal earshot, radio
+    -- is the one thing this interception point can actually confirm.
+    -- If a shout's speaker could be heard within normal earshot, radio
     -- relay was never needed to explain how this line arrived, so an
     -- unverifiable speaker can only have reached this client via radio,
     -- and the full-shout-range overhead bubble is suppressed. The panel
@@ -1087,7 +1139,7 @@ local function routeVanillaChatLine(channel, charName, text)
     --
     -- 0.8.16.7 CORRECTION: this (channel, charName, text) signature only
     -- ever gets populated by the STRING calling convention below, in
-    -- hookVanillaChat's addLineInChat wrapper -- and live-verified against
+    -- hookVanillaChat's addLineInChat wrapper, and live-verified against
     -- the shipped game's own media/lua/client/Chat/ISChat.lua, real vanilla
     -- calls addLineInChat with exactly one signature, always an object
     -- (`ISChat.addLineInChat = function(message, tabID)`, using
@@ -1097,7 +1149,7 @@ local function routeVanillaChatLine(channel, charName, text)
     -- TAZC_Client._routeVanillaChatLine directly, or if some other mod calls
     -- addLineInChat with a bare string. The canSee() gate below is kept as
     -- that defense-in-depth, but it is NOT what protects a live radio-
-    -- relayed vanilla Shout -- that protection now lives one level up, in
+    -- relayed vanilla Shout. That protection now lives one level up, in
     -- hookVanillaChat's vanilla-object branch, gated on the object's own
     -- getRadioChannel() (a real, @UsedFromLua, live-verified signal;
     -- see the comment there). That branch never calls this function for a
@@ -1105,7 +1157,7 @@ local function routeVanillaChatLine(channel, charName, text)
     -- to gate on (a parsed "[Shout] Name: text" string carries no such
     -- data), and canSee(speakerPlayer) resolves the CARRIER as visible
     -- for that exact case (a carrier always sees their own radio), which
-    -- would misattribute the bubble to them -- the same failure mode a
+    -- would misattribute the bubble to them, the same failure mode a
     -- prior fix here (1f7f4dd) shipped without live traffic ever reaching
     -- it to prove or disprove.
     if (channel == "yell" or channel == "shout") and speakerPlayer then
@@ -1114,7 +1166,7 @@ local function routeVanillaChatLine(channel, charName, text)
             -- portrait regardless of the resolved mask state (avatar-half law).
             showBubble(speakerPlayer, text, "yell", false, nil, true)
         else
-            dbg("routeVanillaChatLine: %s speaker not verifiably in sight -- likely radio-relayed, suppressing overhead bubble", channel)
+            dbg("routeVanillaChatLine: %s speaker not verifiably in sight: likely radio-relayed, suppressing overhead bubble", channel)
         end
     end
 
@@ -1130,7 +1182,7 @@ local function hookVanillaChat()
     if original_addLineInChat then
         --[[
             Handle multiple calling conventions:
-            1. Vanilla: addLineInChat(messageObject, tabID) - messageObject has getAuthor(), getText()
+            1. Vanilla: addLineInChat(messageObject, tabID); messageObject has getAuthor(), getText()
             2. Method call: instance:addLineInChat(stringMessage, tabID)
             3. Other mods: various patterns
             
@@ -1155,12 +1207,12 @@ local function hookVanillaChat()
                 dbg("INTERCEPTED addLineInChat (vanilla obj): %s", tostring(messageStr and messageStr:sub(1,50) or "nil"))
 
                 -- CORRECTED (live-verified against the shipped B42 jar,
-                -- zombie.chat.ChatMessage -- byte-scanned class file, no
+                -- zombie.chat.ChatMessage: byte-scanned class file, no
                 -- javap available): a prior pass here claimed "no channel/
                 -- type accessor exists" on this object besides getAuthor/
                 -- getText/getTextWithPrefix. That was wrong. ChatMessage is
-                -- @UsedFromLua and also exposes getRadioChannel():int --
-                -- every constructor stamps it -1, and the ONLY writers are
+                -- @UsedFromLua and also exposes getRadioChannel():int.
+                -- Every constructor stamps it -1, and the ONLY writers are
                 -- RadioChat's own broadcast/pack paths (createBroadcastingMessage,
                 -- ChatManager.showRadioMessage(text,channel)'s
                 -- RadioChat.createMessage+setRadioChannel, RadioChat.unpackMessage).
@@ -1172,20 +1224,20 @@ local function hookVanillaChat()
                 -- IsoGameCharacter.ProcessSay -> ChatManager.showRadioMessage
                 -- -> RadioChat.createMessage), the one live path that puts a
                 -- radio-relayed vanilla Shout through this hook auto-fills
-                -- author from the RECEIVING client's own chatOwner -- i.e.
+                -- author from the RECEIVING client's own chatOwner, i.e.
                 -- the carrier who happens to be tuned in, never the original
                 -- shouter. Gating the overhead bubble on canSee(getPlayerByUsername(
                 -- author)) here would resolve the CARRIER as visible (they're
                 -- always in their own line of sight) and render a personal
-                -- speech bubble above them -- exactly the misattribution this
+                -- speech bubble above them: exactly the misattribution this
                 -- fix exists to prevent. getRadioChannel() sidesteps the
                 -- question entirely: any verified radio channel routes as a
                 -- radio line, full stop, regardless of what author says.
                 --
                 -- Blind passthrough here used to render ANY non-admin
-                -- object line -- including a genuine IC speech line, if one
+                -- object line (including a genuine IC speech line, if one
                 -- of TAZC_Input's three onCommandEntered hooks ever misses on
-                -- some client build -- with a raw, unmasked identity and no
+                -- some client build) with a raw, unmasked identity and no
                 -- anonymity pass at all. Fail closed on the one signal we
                 -- CAN verify: Admin passes (vanilla's own access-filtered
                 -- pipeline, same rule routeVanillaChatLine uses below for
@@ -1205,9 +1257,9 @@ local function hookVanillaChat()
                 if radioChannel ~= nil and radioChannel ~= -1 and messageStr then
                     local localPlayer = getPlayer()
                     if localPlayer then
-                        dbg("addLineInChat: vanilla object carries a verified radio channel %s -- routing as a radio line, never a personal bubble",
+                        dbg("addLineInChat: vanilla object carries a verified radio channel %s: routing as a radio line, never a personal bubble",
                             tostring(radioChannel))
-                        -- Never resolve/trust an identity here (see above --
+                        -- Never resolve/trust an identity here (see above:
                         -- author is unverifiable and, for this exact path,
                         -- actively wrong). Render at the LOCAL player's own
                         -- radio, styled as MC's existing radio bubble/panel
@@ -1219,18 +1271,18 @@ local function hookVanillaChat()
                         -- is NOT candidate IC free-text. TAZC_Input.send()
                         -- intercepts and swallows every say/yell/low/whisper
                         -- keystroke before it ever reaches vanilla's own
-                        -- IsoGameCharacter.Say/ProcessSay -- traced end to
+                        -- IsoGameCharacter.Say/ProcessSay. Traced end to
                         -- end above (Radio.AddDeviceText -> IsoPlayer.
                         -- SayRadio -> ProcessSay -> ChatManager.
                         -- showRadioMessage -> RadioChat.createMessage), the
                         -- ONLY live producer of a getRadioChannel()-stamped
                         -- vanilla ChatMessage is the Shout keybind's canned
-                        -- callout (getText("IGUI_PlayerText_Callout1/2/3") --
+                        -- callout (getText("IGUI_PlayerText_Callout1/2/3"),
                         -- see hookWorldMessage below), which never touches
                         -- TAZC_Server's language pipeline at all (no speaker,
                         -- no chosen language, same three fixed strings for
                         -- every player). There is no TAZC_Lang barrier to
-                        -- fail toward babble on here -- babbling it would
+                        -- fail toward babble on here. Babbling it would
                         -- gibberish a system UI callout with no comprehension
                         -- mechanic that could ever resolve it, permanently,
                         -- for every listener including the shouter. So this
@@ -1261,7 +1313,7 @@ local function hookVanillaChat()
                     return
                 end
 
-                dbg("addLineInChat: vanilla object on non-admin tab %s -- suppressed (channel unverifiable)",
+                dbg("addLineInChat: vanilla object on non-admin tab %s: suppressed (channel unverifiable)",
                     tostring(tabID))
                 return
 
@@ -1278,7 +1330,7 @@ local function hookVanillaChat()
                 dbg("INTERCEPTED addLineInChat (method): %s", tostring(messageStr and type(messageStr) == "string" and messageStr:sub(1,50) or "nil"))
                 
             else
-                -- Unknown pattern - pass through
+                -- Unknown pattern, pass through
                 dbg("INTERCEPTED addLineInChat (unknown pattern, passing through)")
                 if original_addLineInChat then
                     return original_addLineInChat(arg1, arg2, arg3)
@@ -1332,17 +1384,17 @@ end
 --
 -- 0.8.16.6 INVESTIGATION NOTE: "ISWorldMessage" does not exist anywhere in
 -- the shipped 0.8.16.6 projectzomboid.jar (23,544 classes, checked by
--- extracting every class file's constant pool -- no class file, and no
+-- extracting every class file's constant pool: no class file, and no
 -- literal string "ISWorldMessage", anywhere) or in vanilla lua. That means
 -- the guard below always takes the `else return end` branch and this
--- entire hook has never actually installed on this build -- it is dead
+-- entire hook has never actually installed on this build. It is dead
 -- code, the same class of bug as the Deaf-trait crash (an assumed API
 -- that plain doesn't exist). It is left in place rather than torn out:
 -- its LOGIC (self-echo anonymization, M4/M6 modality stamping) is real,
 -- tested unit behaviour that some future correct hook point could still
 -- reuse, and this codebase has no live B42 session available to verify
 -- what (if anything) the local shouter's own floating-callout view
--- actually needs -- the real, WORKING interception point for a Q-shout
+-- actually needs. The real, WORKING interception point for a Q-shout
 -- (including a native-shout line vanilla itself relays, e.g. over a
 -- radio) is routeVanillaChatLine above, via ISChat.addLineInChat's real
 -- Events.OnAddMessage delivery, which the 0.8.16.6 bubble-attribution fix
@@ -1378,14 +1430,14 @@ local function hookWorldMessage()
                     
                     -- VERIFIED (grep across this codebase): shoutStrings
                     -- above is built from getText("IGUI_PlayerText_Callout
-                    -- 1/2/3") only -- vanilla's canned self-shout callout
+                    -- 1/2/3") only: vanilla's canned self-shout callout
                     -- set, nothing else is ever compared against `text`
                     -- here. ASSUMED, not live-verified: ISWorldMessage.
                     -- addMessage fires only on the shouter's OWN client
                     -- (vanilla's floating callout text, never a broadcast
                     -- every nearby client also receives through this same
-                    -- hook) -- unconfirmed by this codebase's own tests or
-                    -- a live B42 check, the same class of gap
+                    -- hook). This is unconfirmed by this codebase's own
+                    -- tests or a live B42 check, the same class of gap
                     -- hookVanillaChat's vanilla-object branch discloses for
                     -- its own tabID assumption.
                     local player = getPlayer()
@@ -1393,7 +1445,7 @@ local function hookWorldMessage()
                         local username = TAZC_Core.safe(function() return player:getUsername() end, "Unknown")
                         local charName = TAZC_Bio._getCharacterName(player, username) or username
 
-                        -- This is the LOCAL player's own callout -- run it
+                        -- This is the LOCAL player's own callout. Run it
                         -- through the same anonymize path every other
                         -- call-site uses. getDisplayName's self-indicator
                         -- branch (speakerUsername == localUsername) is what
@@ -1412,7 +1464,7 @@ local function hookWorldMessage()
                             playerColor = TAZC_Config.ChannelColors["yell"] or {255, 100, 100},
                             -- M4: this canned callout has no modality of
                             -- its own (vanilla text, never touches
-                            -- TAZC_Server's language pipeline) --
+                            -- TAZC_Server's language pipeline).
                             -- lastKnownModality is the shouter's own
                             -- most-recently-seen modality from a real
                             -- delivered utterance.
@@ -1437,7 +1489,7 @@ local function hookWorldMessage()
     end
 end
 
--- Internal contract: exposed for the offline harness (M4) -- same reasoning
+-- Internal contract: exposed for the offline harness (M4), same reasoning
 -- as TAZC_Client._routeVanillaChatLine above. The normal call site is
 -- OnTick, which also drives createChatPanel/hookVanillaChat; tests only
 -- need the ISWorldMessage.addMessage override installed, so they call this
@@ -1498,7 +1550,7 @@ local function OnConnected()
     -- If a previous OnConnected already queued a welcome handler that hasn't
     -- fired yet, remove it. Prevents multiple handlers stacking if OnConnected
     -- fires twice in rapid succession (reconnect-in-session). This is the
-    -- actual C14 fix; no flag needed -- the queued handler is the state.
+    -- actual C14 fix; no flag needed, the queued handler is the state.
     if pendingWelcomeHandler then
         TAZC_Core.safe(function()
             Events.OnTick.Remove(pendingWelcomeHandler)
