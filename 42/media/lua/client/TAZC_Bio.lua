@@ -62,6 +62,14 @@ local NAMEPLATE_CONFIG = {
     -- Visibility
     maxDistance = 15,                            -- Tiles - don't render nameplates beyond this
     fadeStartDistance = 12,                      -- Start fading at this distance
+
+    -- Hover-only mode (NameplateHoverOnly sandbox option). Box is centered
+    -- on the character's own screen anchor (feet), not the floating name
+    -- text above the head -- PZ doesn't expose a precise on-screen sprite
+    -- rect via Lua, so this is an approximate standing-character hitbox,
+    -- sized a bit generous so it's easy to land the cursor on.
+    hoverHalfWidth = 20,
+    hoverHeight = 110,
 }
 
 -- This is the tagline limit TAZC_Bio.saveTagline actually enforces (below);
@@ -299,7 +307,7 @@ TAZC_Bio._screenPosition = screenPosition
 ]]
 local function getDistance(player1, player2)
     if not player1 or not player2 then return 9999 end
-    
+
     local x1 = safeGet(function() return player1:getX() end, 0)
     local y1 = safeGet(function() return player1:getY() end, 0)
     local x2 = safeGet(function() return player2:getX() end, 0)
@@ -307,6 +315,30 @@ local function getDistance(player1, player2)
 
     return TAZC_Core.distance2D(x1, y1, x2, y2)
 end
+
+--[[
+    Is the mouse currently over `target`'s own screen position (its ground
+    anchor, not a floating label above it)? Shared by the player nameplate
+    (NameplateHoverOnly) and TAZC_DogNameplate (DogNameplateHoverOnly) --
+    both want "hovering the character", not "hovering wherever their name
+    text happens to float".
+
+    @param target     Object with getX/getY/getZ (IsoPlayer or IsoAnimal)
+    @param halfWidth  Half the hover box's width, in screenPosition's space
+    @param height     The hover box's height, standing on the anchor point
+]]
+local function isMouseOverTarget(target, halfWidth, height)
+    local anchorX, anchorY = screenPosition(target, 0, 0, 0, 0)
+    if not anchorX or not anchorY then return false end
+
+    local mx = safeGet(function() return getMouseX() end, nil)
+    local my = safeGet(function() return getMouseY() end, nil)
+    if not mx or not my then return false end
+
+    return mx >= (anchorX - halfWidth) and mx <= (anchorX + halfWidth)
+       and my >= (anchorY - height) and my <= anchorY
+end
+TAZC_Bio._isMouseOverTarget = isMouseOverTarget
 
 -- ============================================================================
 -- NAMEPLATE PANEL
@@ -487,6 +519,15 @@ function TAZC_NameplatePanel:prerender()
     else
         -- No valid screen position means player isn't being rendered
         self.currentAlpha = 0
+    end
+
+    -- Hover-only mode: final gate, applied after every other visibility
+    -- check above. Whatever alpha distance/LOS/anonymity settled on is
+    -- only actually shown while the mouse is over this character.
+    if self.currentAlpha > 0 and TAZC_Config.liveSandbox("NameplateHoverOnly", TAZC_Config.Nameplate.hoverOnly) then
+        if not isMouseOverTarget(self.player, NAMEPLATE_CONFIG.hoverHalfWidth, NAMEPLATE_CONFIG.hoverHeight) then
+            self.currentAlpha = 0
+        end
     end
 end
 

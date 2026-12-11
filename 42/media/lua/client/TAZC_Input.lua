@@ -96,6 +96,7 @@ local PREFIXES = {
     {"/tagline ", "bio"},
     {"/name ", "name"},
     {"/notes ", "notes"},
+    {"/findradio ", "findradio"},
     {"/roll ", "roll"},
     {"/r ", "roll"},
 }
@@ -344,8 +345,23 @@ local function handleLocalCommand(text)
             localSysMsg("  /event <narration> -- narrate an event, heard at double yell range (admin)")
             localSysMsg("  /notes view <player> -- see every note anyone has written about them (admin)")
             localSysMsg("  /notes clear <player> -- wipe their note graph, both directions (admin)")
+            localSysMsg("  /findradio [frequency] -- locate every live radio server-wide, optionally " ..
+                "filtered to one frequency (admin)")
         end
         dbg("handleLocalCommand: printed /tazc help")
+        return true
+    end
+
+    -- Bare /findradio (no frequency): list every live radio server-wide.
+    -- The filtered form ("/findradio 101.0") goes through parsePrefix/send
+    -- instead, since it needs the trailing-space prefix match.
+    if cmd == "/findradio" then
+        if localAccessLevel() == "none" then
+            localSysMsg("/findradio is a moderation tool -- admins only.")
+        else
+            sendClientCommand("TAZC", "AdminFindRadios", {})
+        end
+        dbg("handleLocalCommand: bare /findradio")
         return true
     end
 
@@ -445,6 +461,30 @@ function TAZC_Input.send(text)
         else
             localSysMsg("Usage: /notes view <player>  or  /notes clear <player>  (admin only)")
         end
+        return
+    end
+
+    -- Special handling for /findradio <frequency> -- admin-only live radio
+    -- locator (TAZC_Server.lua's AdminFindRadios). Bare "/findradio" (no
+    -- trailing space, so it never reaches here) is handled in
+    -- handleLocalCommand above instead.
+    if channel == "findradio" then
+        if localAccessLevel() == "none" then
+            dbg("send: /findradio blocked locally (no staff access)")
+            localSysMsg("/findradio is a moderation tool -- admins only.")
+            return
+        end
+        local freqText = message:match("^%s*(.-)%s*$")
+        if freqText == "" then
+            sendClientCommand("TAZC", "AdminFindRadios", {})
+            return
+        end
+        local mhz = tonumber(freqText)
+        if not mhz then
+            localSysMsg("Usage: /findradio [frequency]  -- e.g. /findradio 101.0  (admin only)")
+            return
+        end
+        sendClientCommand("TAZC", "AdminFindRadios", { frequency = math.floor(mhz * 1000 + 0.5) })
         return
     end
 

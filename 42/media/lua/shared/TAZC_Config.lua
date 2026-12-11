@@ -169,6 +169,13 @@ local SANDBOX_SPECS = {
     { section = "Nameplate", field = "enabled",    sandboxKey = "NameplatesEnabled", default = true },
     { section = "Nameplate", field = "hideOwn",    sandboxKey = "HideOwnNameplate", default = false },
     { section = "Nameplate", field = "visibility", sandboxKey = "NameplateVisibility", default = 2 },
+    { section = "Nameplate", field = "hoverOnly",  sandboxKey = "NameplateHoverOnly", default = true },
+
+    -- Dog nameplates (CompanionDogs mod compatibility -- TAZC_DogNameplate.lua).
+    -- A separate toggle from the player Nameplate section above since it
+    -- governs a shim over a third-party mod's own name display, not TAZC's
+    -- own nameplate system.
+    { section = "DogNameplate", field = "hoverOnly", sandboxKey = "DogNameplateHoverOnly", default = true },
 
     -- Anonymity
     { section = "Anonymity", field = "enabled", sandboxKey = "AnonymityEnabled", default = true },
@@ -410,10 +417,17 @@ TAZC_Config.ZombieAttraction = {}
 -- ============================================================================
 -- NAMEPLATE SETTINGS
 -- Character name and tagline display above players.
--- All three fields sandbox-backed; see SANDBOX_SPECS above.
+-- All fields sandbox-backed; see SANDBOX_SPECS above.
 -- ============================================================================
 
 TAZC_Config.Nameplate = {}
+
+-- ============================================================================
+-- DOG NAMEPLATE SETTINGS (CompanionDogs mod compatibility)
+-- hoverOnly is sandbox-backed; see SANDBOX_SPECS above.
+-- ============================================================================
+
+TAZC_Config.DogNameplate = {}
 
 -- ============================================================================
 -- ANONYMITY

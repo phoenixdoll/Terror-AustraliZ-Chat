@@ -677,6 +677,36 @@ function TAZC_Radio.getGroundRadios(centerX, centerY, centerZ, range)
 end
 
 -- ============================================================================
+-- RADIO DISCOVERY - VEHICLE
+-- Find a vehicle's built-in dashboard radio, if any
+-- ============================================================================
+
+--[[
+    Get the given vehicle's built-in radio ("Radio" part), if it has one and
+    it reports device data. Extracted from what findPlayerEmitters/
+    findReceivers used to build inline (two copies of the same logic) --
+    also the only way AdminFindRadios (TAZC_Server.lua) can check a vehicle's
+    radio without a speaking player in scope.
+
+    @param vehicle  BaseVehicle, or nil
+    @return radioState, or nil if the vehicle has no radio part / no device data
+]]
+function TAZC_Radio.getVehicleRadio(vehicle)
+    if not vehicle then return nil end
+    local radioPart = TAZC_Core.safe(function() return vehicle:getPartById("Radio") end, nil)
+    if not radioPart then return nil end
+    local deviceData = TAZC_Core.safe(function() return radioPart:getDeviceData() end, nil)
+    if not deviceData then return nil end
+
+    local vx = TAZC_Core.safe(function() return vehicle:getX() end, 0)
+    local vy = TAZC_Core.safe(function() return vehicle:getY() end, 0)
+    local vz = TAZC_Core.safe(function() return vehicle:getZ() end, 0)
+    local vehicleId = TAZC_Core.safe(function() return vehicle:getId() end, nil)
+
+    return buildRadioState(deviceData, TAZC_Radio.SOURCE_VEHICLE, { x = vx, y = vy, z = vz }, vehicleId)
+end
+
+-- ============================================================================
 -- MAIN INTERFACE - EMISSION DISCOVERY
 -- Find all radios that would broadcast a player's speech
 -- ============================================================================
@@ -733,29 +763,14 @@ function TAZC_Radio.findPlayerEmitters(player, voiceRange)
     
     -- 3. Vehicle radio if player is IN the vehicle - cabin microphone
     local vehicle = TAZC_Core.safe(function() return player:getVehicle() end, nil)
-    
     if vehicle then
-        local radioPart = TAZC_Core.safe(function() return vehicle:getPartById("Radio") end, nil)
-        
-        if radioPart then
-            local deviceData = TAZC_Core.safe(function() return radioPart:getDeviceData() end, nil)
-            
-            if deviceData then
-                local vx = TAZC_Core.safe(function() return vehicle:getX() end, 0)
-                local vy = TAZC_Core.safe(function() return vehicle:getY() end, 0)
-                local vehicleId = TAZC_Core.safe(function() return vehicle:getId() end, nil)
-                
-                local pos = {x = vx, y = vy, z = pz}
-                local radioState = buildRadioState(deviceData, TAZC_Radio.SOURCE_VEHICLE, pos, vehicleId)
-                
-                if radioState and TAZC_Radio.canEmit(radioState) then
-                    dbg("findPlayerEmitters: vehicle radio on freq %d", radioState.frequency)
-                    table.insert(emitters, radioState)
-                end
-            end
+        local radioState = TAZC_Radio.getVehicleRadio(vehicle)
+        if radioState and TAZC_Radio.canEmit(radioState) then
+            dbg("findPlayerEmitters: vehicle radio on freq %d", radioState.frequency)
+            table.insert(emitters, radioState)
         end
     end
-    
+
     dbg("findPlayerEmitters: found %d emitting radios", #emitters)
     return emitters
 end
@@ -907,19 +922,9 @@ function TAZC_Radio.findReceivers(player, emittersByFreq)
     -- 2. Vehicle radio (if player is in vehicle)
     local vehicle = TAZC_Core.safe(function() return player:getVehicle() end, nil)
     if vehicle then
-        local radioPart = TAZC_Core.safe(function() return vehicle:getPartById("Radio") end, nil)
-        if radioPart then
-            local deviceData = TAZC_Core.safe(function() return radioPart:getDeviceData() end, nil)
-            if deviceData then
-                local vx = TAZC_Core.safe(function() return vehicle:getX() end, 0)
-                local vy = TAZC_Core.safe(function() return vehicle:getY() end, 0)
-                local vehicleId = TAZC_Core.safe(function() return vehicle:getId() end, nil)
-                local pos = {x = vx, y = vy, z = pz}
-                local radioState = buildRadioState(deviceData, TAZC_Radio.SOURCE_VEHICLE, pos, vehicleId)
-                if radioState then
-                    tryRegisterReceiver(radioState, 0)
-                end
-            end
+        local radioState = TAZC_Radio.getVehicleRadio(vehicle)
+        if radioState then
+            tryRegisterReceiver(radioState, 0)
         end
     end
     
