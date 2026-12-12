@@ -1,5 +1,5 @@
 -- ============================================================================
--- TAZC_TranslateMorphology -- Turkish morphology helpers for the v1 PoC.
+-- TAZC_TranslateMorphology: Turkish morphology helpers for the v1 PoC.
 --
 -- Handles the two morphological operations corpus.011-019 require:
 --   1. Present progressive verb conjugation: stem + -iyor + person/number
@@ -45,7 +45,7 @@ M.lastVowelClass = lastVowelClass
 -- The buffer vowel is determined by the stem's last vowel under four-way
 -- harmony (front/back x rounded/unrounded), but for the v1 PoC we use the
 -- simpler two-way distinction:
---    last vowel front + unrounded: -iyor   (e.g. yapiyor -- wait that's back)
+--    last vowel front + unrounded: -iyor   (e.g. yapiyor, wait, that's back)
 --
 -- Actual rule (correct):
 --    Stem ends in front unrounded vowel (e, i): -iyor      (gel- -> geliyor)
@@ -239,7 +239,7 @@ function M.applyImperativeNeg(stem)
 end
 
 -- ---------------------------------------------------------------------------
--- First-person plural hortative ("let's") — 8.10.3+
+-- First-person plural hortative ("let's"), 8.10.3+
 --
 -- Turkish 1pl hortative for "let us X" is the verb stem plus harmony-matched
 -- -alım / -elim:
@@ -274,7 +274,7 @@ function M.applyHortative1pl(stem, opts)
 end
 
 -- ---------------------------------------------------------------------------
--- First-person singular hortative ("let me") — 9.0+
+-- First-person singular hortative ("let me"), 9.0+
 --
 -- Turkish 1sg hortative for "let me X" / "may I X" is stem + harmony-matched
 -- -ayım / -eyim (sometimes spelled -ayim / -eyim in modern Turkish):
@@ -350,7 +350,7 @@ end
 --   gel + ir + se + ler = gelirseler (if they come)
 --   bul + ur + sa + m   = bulursam   (if I find)
 --   yap + ar + sa + n   = yaparsan   (if you do)
---   iste + r + se + n   = istersen   (if you want) — vowel-final stem
+--   iste + r + se + n   = istersen   (if you want), vowel-final stem
 --
 -- Aorist suffix selection:
 --   * vowel-final stem        -> -r
@@ -497,10 +497,10 @@ end
 -- rather than as separate words. Each case has its own harmony pattern
 -- and voicing rule:
 --
---   LOCATIVE  "-de/-da/-te/-ta"     (at, in, on)   — voiceless after p,t,k,ç,s,ş,f,h
---   DATIVE    "-e/-a"               (to, toward)   — y-buffer after vowel; k→ğ on stem
---   ABLATIVE  "-den/-dan/-ten/-tan" (from)         — same voicing as locative
---   COMITATIVE "-le/-la"            (with)         — y-buffer after vowel
+--   LOCATIVE  "-de/-da/-te/-ta"     (at, in, on), voiceless after p,t,k,ç,s,ş,f,h
+--   DATIVE    "-e/-a"               (to, toward), y-buffer after vowel; k→ğ on stem
+--   ABLATIVE  "-den/-dan/-ten/-tan" (from), same voicing as locative
+--   COMITATIVE "-le/-la"            (with), y-buffer after vowel
 --
 -- Examples:
 --   ev   + de  = evde      (at home)
@@ -976,8 +976,8 @@ end
 -- Examples:
 --   bekle + 1sg -> bekliyordum   (I was waiting / I have been waiting)
 --   çalış + 3sg -> çalışıyordu   (s/he was working)
---   oyna  + 1pl -> oynuyorduk    (we were playing -- with vowel deletion)
---   git   + 3pl -> gidiyorlardı  (they were going -- intervocalic voicing)
+--   oyna  + 1pl -> oynuyorduk    (we were playing, with vowel deletion)
+--   git   + 3pl -> gidiyorlardı  (they were going, intervocalic voicing)
 --
 -- Used by the Mosaic-level perfect-progressive rewriter ("I have been
 -- V-ing") since the English perfect-progressive most naturally maps to
@@ -1360,7 +1360,7 @@ local MODAL_DATA = {
         },
         -- NEGATED forms: insert "ma/me" + "yacak/yecek" before person.
         -- The "y" buffer is included because ma/me ends in vowel and
-        -- yacak/yecek starts with consonant -- wait, "yacak" starts with
+        -- yacak/yecek starts with consonant. Wait, "yacak" starts with
         -- "y" already. Actually the structure is: stem + ma/me + (NO buffer)
         -- + yacak/yecek + person.
         -- "koşmayacağım" = koş + ma + yacak (with k->ğ) + ım
@@ -1399,7 +1399,7 @@ local MODAL_DATA = {
     -- Pattern: stem + (a/e)bildi + past-person-endings.
     --   "Koşabildim" (I could/was able to run)
     --   "Gelebildi" (he could/was able to come)
-    --   "Görebildiniz" (you could see -- polite/formal 2pl)
+    --   "Görebildiniz" (you could see, polite/formal 2pl)
     -- The -bildi ends in front-unrounded "i", so person endings after it
     -- all use front-unrounded harmony regardless of stem.
     could = {
@@ -1573,7 +1573,7 @@ function M.applyModal(stem, modal, personNumber, opts)
 
     local body = stemWithBuffer .. suffix
 
-    -- Aorist marker (-ir after -bil-) for can/may modals -- POSITIVE ONLY.
+    -- Aorist marker (-ir after -bil-) for can/may modals. POSITIVE ONLY.
     -- The negated CAN form ("amaz/emez") IS the aorist negative already,
     -- so no extra -ir needed.
     if data.aorist and not negated then
@@ -1817,7 +1817,7 @@ function M.applyVerbalNounAcc(stem, opts)
     local cls = lastVowelClass(stem)
     local maSuffix = (cls == "back") and "ma" or "me"
     -- Stem-side intervocalic voicing fires here because the -ma/-me suffix
-    -- starts with consonant /m/ — wait, actually voicing applies to a
+    -- starts with consonant /m/. Wait, actually voicing applies to a
     -- stem-final voiceless stop only when the following suffix starts with
     -- a VOWEL. /m/ is a consonant, so no voicing.
     local workingStem = stem
@@ -1846,13 +1846,13 @@ end
 -- has its own tense/aspect and subject. Common contexts:
 --
 --   "I don't know what to say"   = Ne diyeceğimi bilmiyorum.
---      (de+ACAK+1SG.POSS+ACC -- "what I-will-say-OBJ")
+--      (de+ACAK+1SG.POSS+ACC, "what I-will-say-OBJ")
 --   "Tell me what you think"     = Ne düşündüğünü söyle.
---      (düşün+DIK+2SG.POSS+ACC -- "what you-think-OBJ")  
+--      (düşün+DIK+2SG.POSS+ACC, "what you-think-OBJ")
 --   "Did you see what happened?" = Ne olduğunu gördün mü?
---      (ol+DIK+3SG.POSS+ACC -- "what (it)-happened-OBJ")
+--      (ol+DIK+3SG.POSS+ACC, "what (it)-happened-OBJ")
 --   "I forgot what I bought"     = Ne aldığımı unuttum.
---      (al+DIK+1SG.POSS+ACC -- "what I-bought-OBJ")
+--      (al+DIK+1SG.POSS+ACC, "what I-bought-OBJ")
 --
 -- Morphology layering:
 --   1. STEM
@@ -1955,7 +1955,7 @@ function M.applyDikAcakPossAcc(stem, opts)
     end
     -- The DIK/ACAK suffix's trailing k softens to ğ when applyPossessive's
     -- voicing chain fires (which it does whenever the suffix's k is followed
-    -- by a vowel-initial POSS morpheme — every person except possibly the
+    -- by a vowel-initial POSS morpheme, every person except possibly the
     -- 3pl which uses -leri/-ları). We detect this from the POSS morphemes
     -- by checking whether the first one is glossed as STEM(voiced).
     local suffixSurface = suffix

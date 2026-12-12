@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Radio Extension Bridge
+    Terror AustraliZ Chat: Radio Extension Bridge
 
     A stable, server-side extension point for other mods that want to react
     to validated radio transmissions (Discord relays, external logging,
@@ -9,7 +9,7 @@
 
     WHY THIS EXISTS: a prior attempt at this integration (a separate radio
     framework mod) hooked the vanilla `processSayMessage` global directly.
-    That hook never fires under TAZC -- TAZC_Input intercepts chat at the
+    That hook never fires under TAZC: TAZC_Input intercepts chat at the
     ISChat command-entry level and sends straight to the server via its own
     network command, so vanilla's send pipeline (and anything hooked onto
     it) is bypassed entirely for every channel TAZC handles. This module
@@ -80,8 +80,8 @@ end
     Registers or replaces a transmission listener.
 
     @param listenerId  stable, unique string owned by the integrating mod
-                        (e.g. its own mod id -- "SpearsRadioBridge")
-    @param callback     function(transmission) -- see dispatch() below for shape
+                        (e.g. its own mod id, "SpearsRadioBridge")
+    @param callback     function(transmission); see dispatch() below for shape
     @return ok (boolean), reason (string)
 ]]
 function Transmissions.addListener(listenerId, callback)
@@ -113,26 +113,26 @@ end
 --[[
     Dispatches one validated transmission to every registered listener, and
     (if enabled) prints the stdout bridge line. Called by TAZC_Server once
-    per active frequency, alongside its own Discord-relay log write -- see
+    per active frequency, alongside its own Discord-relay log write; see
     routeRadio in TAZC_Server.lua.
 
     transmission shape:
         frequency     number, e.g. 100000 (== 100.0 MHz)
         frequencyMHz  number, e.g. 100.0
-        message       string -- the SAME text TAZC's own relay log uses:
+        message       string, the SAME text TAZC's own relay log uses:
                       packet-loss-degraded, and for a non-English speaker,
                       already scrubbed to babble/static rather than raw
                       plaintext. This mirrors TAZC's existing rule that
                       foreign-language speech must never leave the server
-                      as readable English over any external-facing surface
-                      -- listeners here get no more than the relay log does.
+                      as readable English over any external-facing surface:
+                      listeners here get no more than the relay log does.
         username      string, speaker's account username
         characterName string, speaker's in-fiction character name
         channel       string, "say" | "yell" | "low" | "whisper"
         sourceX/Y/Z   number, speaker position at time of transmission
         timestamp     number, os.time()
 
-    Each callback is individually pcall-guarded -- one broken listener
+    Each callback is individually pcall-guarded: one broken listener
     can't stop another listener or the transmission's own routing.
 
     @return invoked (number), failed (number)
@@ -185,7 +185,7 @@ end
 -- already proven to load reliably.
 --
 -- File-based bridge between ONE radio frequency (BRIDGE_FREQUENCY below)
--- and an external Discord bot. The bot is a separate, non-Lua process --
+-- and an external Discord bot. The bot is a separate, non-Lua process:
 -- PZ server Lua cannot open outbound sockets or accept inbound
 -- connections, so this module and the bot talk through two plain files
 -- instead of any direct call. The bot reaches these files however it's
@@ -196,18 +196,18 @@ end
 -- Both files live under Zomboid/Lua/TAZC/discordbridge/ on the server,
 -- created automatically the first time either side writes to them.
 --
--- DIRECTION 1 -- game to Discord (outbound):
+-- DIRECTION 1 (game to Discord, outbound):
 -- Registers as a Transmissions listener (above), filters for
 -- BRIDGE_FREQUENCY only, and appends one line per transmission to
--- OUTBOX_FILE. transmission.message arrives already packet-loss-degraded
--- -- exactly what an in-game listener on that frequency hears.
+-- OUTBOX_FILE. transmission.message arrives already packet-loss-degraded,
+-- exactly what an in-game listener on that frequency hears.
 --
 -- Line format: "<unix-seconds>|<displayName>|<discordMessageId-or-empty>|<message>"
 -- discordMessageId is empty for a real in-game transmission; the bot only
 -- uses it to delete a Discord message once it's found (see DIRECTION 2).
 --
--- DIRECTION 2 -- Discord to game (inbound):
--- A throttled OnTick poll (not every tick -- see POLL_INTERVAL_MS) reads
+-- DIRECTION 2 (Discord to game, inbound):
+-- A throttled OnTick poll (not every tick, see POLL_INTERVAL_MS) reads
 -- INBOX_FILE for new lines, then clears it. Each line is one Discord
 -- message: rejected if it exceeds TAZC_Config.MaxMessageLength, otherwise
 -- run through the SAME TAZC_Radio.addPacketLoss corruption every other
@@ -215,7 +215,7 @@ end
 -- working, receiving radio tuned to BRIDGE_FREQUENCY. The echo written
 -- back to the outbox (DIRECTION 1's file) carries the original Discord
 -- message's id back through unchanged, purely so the bot can delete that
--- original message once it posts the in-character corrupted version --
+-- original message once it posts the in-character corrupted version:
 -- this module never talks to Discord's API and doesn't know what "delete"
 -- means, it just round-trips an opaque id string.
 --
@@ -223,8 +223,8 @@ end
 --
 -- SCOPE: inbound broadcast reaches hand/belt/inventory radios
 -- (TAZC_Radio.getAllPlayerRadios) and ground/base-station radios within
--- GROUND_RADIO_RANGE of the bridge's assigned origin point (SOURCE_X/Y/Z
--- -- a Discord message has no real in-world position, so it's treated as
+-- GROUND_RADIO_RANGE of the bridge's assigned origin point (SOURCE_X/Y/Z,
+-- a Discord message has no real in-world position, so it's treated as
 -- a physical installation sitting at that fixed point). Vehicle radios
 -- are not reached yet.
 -- ============================================================================
@@ -238,14 +238,14 @@ TAZC_DiscordBridge.BRIDGE_FREQUENCY = 100000
 TAZC_DiscordBridge.OUTBOX_FILE = "TAZC/discordbridge/outbox.txt"
 TAZC_DiscordBridge.INBOX_FILE  = "TAZC/discordbridge/inbox.txt"
 
--- Inbox polling cadence in ms. Not every tick -- a file read/write on every
+-- Inbox polling cadence in ms. Not every tick: a file read/write on every
 -- one of ~60 ticks/sec would be wasteful for a channel that only needs to
 -- feel responsive, not instant.
 TAZC_DiscordBridge.POLL_INTERVAL_MS = 3000
 
 -- Display name for EVERY Discord-origin line, in-game. Deliberately the
 -- same string as TAZC_Anonymity.Config.radioName (the client-side
--- unresolvable-speaker fallback) -- a Discord message has no character
+-- unresolvable-speaker fallback); a Discord message has no character
 -- behind it at all, which is the same "nothing to identify" case that
 -- fallback exists for. This copy is server-authoritative and independent
 -- of that client-side module.
@@ -253,7 +253,7 @@ TAZC_DiscordBridge.DISCORD_VOICE_NAME = "A Voice on the Radio"
 
 -- A Discord-origin message has no real in-world position. Treated as if
 -- the bridge were a physical radio installation sitting at the QZ radio
--- room -- lets a ground-placed radio near there pick it up too, same as
+-- room; lets a ground-placed radio near there pick it up too, same as
 -- any other ground radio, rather than only ever reaching carried radios.
 -- Deliberately a real, meaningful in-fiction location (not world origin):
 -- anyone who traced a bridged transmission in-game would find this room.
@@ -293,7 +293,7 @@ local function onDiscordTransmission(transmission)
     if transmission.frequency ~= TAZC_DiscordBridge.BRIDGE_FREQUENCY then return end
 
     local nowSeconds = math.floor(TAZC_Core.getTimeMs() / 1000)
-    -- Empty discordMessageId field -- a real in-game transmission has no
+    -- Empty discordMessageId field: a real in-game transmission has no
     -- Discord message behind it for the bot to delete.
     local line = string.format("%d|%s||%s",
         nowSeconds,
@@ -328,7 +328,7 @@ local function drainInbox()
     if not readOk or #lines == 0 then return readOk and lines or {} end
 
     -- Nil-writer case checked before safeExec's pcall, not raised via
-    -- error() -- see appendOutbox above for why.
+    -- error(); see appendOutbox above for why.
     local inboxWriter = getFileWriter(TAZC_DiscordBridge.INBOX_FILE, true, false)
     if not inboxWriter then
         print("[TAZC-DISCORDBRIDGE] WARNING: inbox clear failed, message(s) may replay: " ..
@@ -346,10 +346,10 @@ local function drainInbox()
     return lines
 end
 
--- "displayName|discordMessageId|message" -- the bot supplies its own
+-- "displayName|discordMessageId|message": the bot supplies its own
 -- displayName (typically the Discord username) so operators can tell
 -- speakers apart in dbg output even though every one of them renders
--- in-game as DISCORD_VOICE_NAME. discordMessageId is opaque here -- only
+-- in-game as DISCORD_VOICE_NAME. discordMessageId is opaque here; only
 -- round-tripped back to the bot via the outbox echo (see
 -- processInboxLine) so it can delete the original Discord message.
 local function parseInboxLine(line)
@@ -359,7 +359,7 @@ local function parseInboxLine(line)
 end
 
 -- Send one already-corrupted line to every online player with a working,
--- receiving radio on BRIDGE_FREQUENCY -- both carried (hand/belt/inventory)
+-- receiving radio on BRIDGE_FREQUENCY: both carried (hand/belt/inventory)
 -- radios, and now also ground/base-station radios within
 -- GROUND_RADIO_RANGE of the bridge's assigned origin point (see the
 -- SOURCE_X/Y/Z comment above). A player only ever gets one delivery even
@@ -467,7 +467,7 @@ local function processInboxLine(line)
     -- same "A Voice on the Radio (displayName): <degraded>" confirmation
     -- into Discord that in-game listeners just heard, and delete the
     -- original plain-text Discord message (discordMessageId round-tripped
-    -- unchanged from the inbox line -- see parseInboxLine).
+    -- unchanged from the inbox line; see parseInboxLine).
     appendOutbox(string.format("%d|%s|%s|%s",
         math.floor(TAZC_Core.getTimeMs() / 1000),
         TAZC_DiscordBridge.DISCORD_VOICE_NAME .. " (" .. tostring(displayName) .. ")",
@@ -500,24 +500,24 @@ print("[TAZC-BRIDGE] Discord bridge active (folded into TAZC_Bridge.lua): "
 -- SERVER STATUS EXPORT
 --
 -- RCON has no query commands for in-game date/time or weather (checked
--- directly against the game's own command strings) -- so, for the same
+-- directly against the game's own command strings); so, for the same
 -- reason the Discord radio bridge above talks through plain files instead
 -- of a direct call, the server periodically appends a snapshot line to a
 -- file that an external bot (WhitelistManager's /time and /weather) reaches
 -- over SFTP.
 --
--- STATUS AS OF 2026-08-07 -- STILL UNRESOLVED, read before touching this:
+-- STATUS AS OF 2026-08-07: STILL UNRESOLVED, read before touching this:
 --
 -- getFileWriter(path, true, false) (create, truncate) reliably returns nil
 -- for this file. TAZC_Persist's identical truncate-mode call fails the same
--- way for every one of its stores (TAZC_Notes_a/b.json etc.) -- but there
+-- way for every one of its stores (TAZC_Notes_a/b.json etc.); but there
 -- is NO evidence any of those ever actually saved successfully at any
 -- point; "no save data found; starting fresh" at boot does not prove prior
 -- success, and this mod has existed under a week, so "it used to work" was
--- a bad, unverified assumption made earlier tonight -- don't repeat it.
+-- a bad, unverified assumption made earlier tonight. Don't repeat it.
 --
 -- Switching this file to append-only (write one JSON line per cycle
--- instead of overwriting, matching outbox.txt/inbox.txt's proven shape --
+-- instead of overwriting, matching outbox.txt/inbox.txt's proven shape;
 -- see DiscordBridge/bot.py's read_and_clear, which truncates this file
 -- externally over SFTP and IS confirmed to work, unlike PZ's own truncate)
 -- did NOT fix it either: confirmed live that appends to this exact path
@@ -525,21 +525,21 @@ print("[TAZC-BRIDGE] Discord bridge active (folded into TAZC_Bridge.lua): "
 -- outbox.txt/inbox.txt (same directory, same append-mode call shape)
 -- continue working throughout.
 --
--- Leading untested theory: the target's file EXTENSION may matter --
+-- Leading untested theory: the target's file EXTENSION may matter:
 -- every failing write tonight targets a `.json` file, every succeeding one
 -- targets `.txt`. Not yet isolated from the OnTick-vs-other-event-context
 -- difference (this file's write fires from Events.OnTick; outbox.txt's
 -- "game -> Discord" writes fire from chat/network command handling, not
 -- OnTick). Next step, if this is revisited: change TAZC_Status.FILE's
--- extension to `.txt` (content stays JSON) as a cheap, decisive test --
--- do NOT re-attempt truncate-mode or seed-then-retry, both already
+-- extension to `.txt` (content stays JSON) as a cheap, decisive test.
+-- Do NOT re-attempt truncate-mode or seed-then-retry, both already
 -- disproven live against this server.
 -- ============================================================================
 
 local TAZC_Status = {}
 TAZC_Bridge.Status = TAZC_Status
 
--- .txt, not .json -- testing the leading theory above that file extension
+-- .txt, not .json: testing the leading theory above that file extension
 -- is what determines whether getFileWriter succeeds on this server.
 -- Content is still JSON, only the filename changed.
 TAZC_Status.FILE = "TAZC/discordbridge/status.txt"
@@ -555,9 +555,9 @@ local MONTH_NAMES = {
     "July", "August", "September", "October", "November", "December",
 }
 
--- Nil-writer case checked before safeExec's pcall, not raised via error()
--- -- see appendOutbox above for why. Appends one JSON line (writeln, not
--- write -- see appendOutbox's identical use of writeln for the newline
+-- Nil-writer case checked before safeExec's pcall, not raised via error();
+-- see appendOutbox above for why. Appends one JSON line (writeln, not
+-- write; see appendOutbox's identical use of writeln for the newline
 -- delimiter every reader here relies on).
 local function writeStatusFile(jsonText)
     local writer = getFileWriter(TAZC_Status.FILE, true, true)
@@ -575,7 +575,7 @@ local function writeStatusFile(jsonText)
 end
 
 -- Pulls one forecast object (from getClimateForecaster():getForecast(n))
--- into a plain table. Wrapped in the caller's pcall -- a forecaster that
+-- into a plain table. Wrapped in the caller's pcall; a forecaster that
 -- isn't ready yet (e.g. very early in server boot) is treated as "no
 -- forecast available this cycle", not a hard error.
 local function forecastToTable(forecast)
@@ -618,11 +618,11 @@ local function getCharacterName(player)
     return TAZC_Core.safe(function() return player:getUsername() end, "Unknown") or "Unknown"
 end
 
--- Mirrors TAZC_Anonymity.Config's masking rules (that's a CLIENT file --
+-- Mirrors TAZC_Anonymity.Config's masking rules (that's a CLIENT file;
 -- server Lua can't require it, so the relevant subset is duplicated here).
 -- Without this, exporting real character names to Discord would trivially
 -- defeat the game's own anonymity mechanic for anyone with access to
--- /players -- a masked player's whole point is that other players can't
+-- /players: a masked player's whole point is that other players can't
 -- identify them, and that has to hold here too. Keep in sync with
 -- TAZC_Anonymity.Config if the masking rules ever change there.
 local MASK_CONFIG = {
@@ -638,11 +638,11 @@ local function isInMaskList(itemType, list)
     return false
 end
 
--- Server-side equivalent of TAZC_Anonymity.checkMaskDirect -- same worn-item
+-- Server-side equivalent of TAZC_Anonymity.checkMaskDirect: same worn-item
 -- slot/exception logic, minus the client's per-frame cache (this only runs
 -- once per status export cycle, not every frame, so caching buys nothing
 -- here). Deliberately fails CLOSED (treats an unreadable state as masked),
--- the opposite of the client's fail-open equivalent -- there, a wrong guess
+-- the opposite of the client's fail-open equivalent; there, a wrong guess
 -- costs one player one momentary display glitch; here, a wrong guess would
 -- broadcast someone's real identity to every Discord member with /players
 -- access, so an unreadable state must hide the name, not reveal it.
@@ -652,7 +652,7 @@ local function isPlayerMasked(player)
 
     local ok, masked = pcall(function()
         local wornItems = player:getWornItems()
-        if not wornItems then return true end  -- can't verify -- fail closed
+        if not wornItems then return true end  -- can't verify, fail closed
 
         local hidingSlots = {}
         if ItemBodyLocation then
@@ -686,7 +686,7 @@ local function isPlayerMasked(player)
         return false
     end)
 
-    if not ok then return true end  -- errored -- fail closed
+    if not ok then return true end  -- errored, fail closed
     return masked
 end
 
@@ -694,17 +694,17 @@ end
 -- currently-online player, for WhitelistManager's /players Discord command
 -- to pair up against its own live RCON username list.
 --
--- A masked player's entry carries `masked = true` and NO characterName --
+-- A masked player's entry carries `masked = true` and NO characterName,
 -- deliberately not even a placeholder like "A Masked Figure" attached to
 -- their username, because pairing a masked-placeholder with a specific
 -- account is itself an identity leak (it tells anyone with /players access
 -- exactly which account is currently in disguise, narrowing them out of the
 -- crowd same as printing the real name would). bot.py drops any username
 -- flagged `masked` from the visible list entirely, folding it into the
--- headline count instead -- see build_player_status_lookup in bot.py.
+-- headline count instead; see build_player_status_lookup in bot.py.
 --
 -- pcall-guarded the same way broadcastToFrequency above guards
--- getOnlinePlayers() -- unavailable early in boot shouldn't break the rest
+-- getOnlinePlayers(); unavailable early in boot shouldn't break the rest
 -- of the status export.
 local function buildOnlinePlayersList()
     local players = {}
@@ -730,30 +730,30 @@ local function buildStatusPayload()
     local clim = getClimateManager()
 
     -- ROOT CAUSE FOUND 2026-08-09: getTimeOfDay() is NOT a 0..1 fraction of
-    -- a day -- confirmed against ISZoneDisplay.lua (client/Foraging), which
+    -- a day; confirmed against ISZoneDisplay.lua (client/Foraging), which
     -- assigns self.timeOfDay = gameTime:getTimeOfDay() and then compares it
     -- directly against `24` and against self.dusk/self.dawn (both plain
     -- hour values, e.g. "dusk = 20.5"). So getTimeOfDay() already returns
     -- HOURS on a 0..24 scale, same scale as getHour(). Every previous
     -- version of this code multiplied by 24 anyway (once, or via the
-    -- now-removed getHour()-anchored version), silently double-scaling it
-    -- -- that's what produced "close but off" results (right hour from the
+    -- now-removed getHour()-anchored version), silently double-scaling it:
+    -- that's what produced "close but off" results (right hour from the
     -- separate getHour() call, wrong minute from double-scaled math).
     --
     -- Fix: getHour() for the hour (unchanged, already confirmed correct),
-    -- and minute is just the fractional part of getTimeOfDay() itself * 60
-    -- -- no second multiplication by 24.
+    -- and minute is just the fractional part of getTimeOfDay() itself * 60;
+    -- no second multiplication by 24.
     local hour = gameTime:getHour()
     local minute = math.floor(((gameTime:getTimeOfDay() or 0) - hour) * 60) % 60
 
     local payload = {
         writtenAt = os.time(),
-        -- getDay() is 0-indexed too, same as getMonth() below -- inferred
+        -- getDay() is 0-indexed too, same as getMonth() below; inferred
         -- live 2026-08-08 from an exported day being exactly one behind the
         -- in-game HUD's date (day 10 exported vs 07/11 shown in-game, which
         -- fits "July 11" given a default July 9 start + 2 nights survived).
         -- Not independently confirmed against vanilla source the way
-        -- getMonth() was -- worth re-checking after this deploys if the
+        -- getMonth() was; worth re-checking after this deploys if the
         -- day still looks off.
         day = gameTime:getDay() + 1,
         -- getMonth() is 0-indexed (confirmed by vanilla season.lua indexing

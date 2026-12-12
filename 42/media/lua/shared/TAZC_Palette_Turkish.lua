@@ -10,18 +10,18 @@
 -- family bonus via TAZC_Concepts.lexicalSets.
 --
 -- Tier 1 conflations honored where Turkish naturally collapses concepts:
---   FOOD = EAT = yemek          -- noun/verb share (parallel to English
---                                  "drink" being both noun and verb)
---   CHEST = BREAST = göğüs      -- single Turkish word for both
---   FINGER = TOE = parmak       -- TOE is "ayak parmağı" (compound);
---                                  bare parmak covers both as a single
---                                  token, matching the same pattern as
---                                  Russian palets in the Slavic palette
---   THEN = AFTER = sonra        -- one Turkish word, two English temporals
+--   FOOD = EAT = yemek: noun/verb share (parallel to English
+--                        "drink" being both noun and verb)
+--   CHEST = BREAST = göğüs: single Turkish word for both
+--   FINGER = TOE = parmak: TOE is "ayak parmağı" (compound);
+--                          bare parmak covers both as a single
+--                          token, matching the same pattern as
+--                          Russian palets in the Slavic palette
+--   THEN = AFTER = sonra: one Turkish word, two English temporals
 --
 -- Tier 1 approximation worth flagging:
---   WHEN = kaçta                -- the natural Turkish form is "ne zaman"
---                                  (two words) which the current render
+--   WHEN = kaçta: the natural Turkish form is "ne zaman"
+--                 (two words) which the current render
 --                                  pipeline can't substitute as a single
 --                                  token; "kaçta" (at-what-time) is the
 --                                  closest single-word equivalent in use.
@@ -42,7 +42,7 @@ local turkish = {
     name   = "Turkish",
     family = "turkic",
 
-    -- Tuning dials -- see TAZC_Babble.lua header for the full schema.
+    -- Tuning dials. See TAZC_Babble.lua header for the full schema.
     tuning = {
         lettersPerSyllable     = 3,    -- Turkish syllables average 2-3 chars
         onsetChance            = 0.85, -- nearly all Turkish syllables have onsets
@@ -58,7 +58,7 @@ local turkish = {
         -- (br-, str-, pl- are loanword-only); the babble pool reflects this.
         "b", "c", "\195\167", "d", "g", "h", "k", "l", "m", "n",
         "p", "r", "s", "\197\159", "t", "v", "y", "z", "f",
-        -- Vowel-initial syllables -- Turkish freely allows words like
+        -- Vowel-initial syllables: Turkish freely allows words like
         -- ev (house), av (hunt), et (meat), üzüm (grape), ağaç (tree).
         "a", "e", "i", "\196\177", "o", "\195\182", "u", "\195\188",
     },
@@ -71,7 +71,7 @@ local turkish = {
     },
 
     codas = {
-        -- Empty coda -- vowel-final words are very common in Turkish
+        -- Empty coda: vowel-final words are very common in Turkish
         -- (suffix-rich morphology often ends in a vowel).
         "",
         -- Single final consonants
@@ -82,7 +82,7 @@ local turkish = {
         "ak", "ek", "\196\177k", "ik", "ok", "uk", "\195\182k", "\195\188k",
         "al", "el", "\196\177l", "il",
         "as", "es", "\196\177\197\159", "i\197\159",
-        -- Real Turkish morphological suffixes -- the agglutinative texture
+        -- Real Turkish morphological suffixes: the agglutinative texture
         -- that makes Turkish recognizably Turkic.
         "lar", "ler",                   -- plural
         "mek", "mak",                   -- infinitive
@@ -108,7 +108,7 @@ local turkish = {
     -- they blank on a word mid-speech. Not in the lex (not acquirable); the
     -- production pass inserts one on the first failed roll per message.
     fillers = {
-        "\197\159ey",    -- şey: "thing/um" -- the universal Turkish filler
+        "\197\159ey",    -- şey: "thing/um", the universal Turkish filler
         "yani",          -- "I mean / that is"
         "hani",          -- "you know / like"
     },
@@ -145,10 +145,10 @@ local turkish = {
     -- features flatten in a non-native ear; consumed by TAZC_Babble.resolveWord
     -- for the "misheard" resolution state. (The design doc this once cited,
     -- docs/BABBLE_RESOLVE.md, was lost with an ephemeral workspace and never
-    -- recovered -- see docs/ARCHITECTURE.md.)
+    -- recovered. See docs/ARCHITECTURE.md.)
     --
     -- PENDING community validation (Merkur). Turkish phonology is NOT guessed
-    -- here -- left empty until the Turkish RP community supplies/validates the
+    -- here. Left empty until the Turkish RP community supplies/validates the
     -- set. Empty == words resolve texture -> true with no misheard stage, which
     -- is honest until the rules land. Candidate romanisations to validate
     -- (NOT shipped): c-cedilla->ch, s-cedilla->sh, dotless-i->i, o-uml->o,
@@ -156,7 +156,7 @@ local turkish = {
     mishearing = {},
 
     -- Output guard (consumed by TAZC_Babble): real Turkish vulgarities that
-    -- generated babble must never land on -- this palette is validated by
+    -- generated babble must never land on: this palette is validated by
     -- native testers, who would read these instantly. Whole-word matched,
     -- all lowercase, non-ASCII byte-escaped like every other form in this
     -- file. Common suffixed forms are enumerated because matching is
@@ -174,8 +174,8 @@ local turkish = {
     -- ====================================================================
 
     -- concept-keyed lex (CONCEPT_ID -> { l2 = "form" }), sourced from
-    -- data/forms.tsv (the turkish column) via devtools/generate_palette_forms.py
-    -- -- the same data-source pattern as TAZC_Concepts; edit the TSV, then
+    -- data/forms.tsv (the turkish column) via devtools/generate_palette_forms.py.
+    -- The same data-source pattern as TAZC_Concepts; edit the TSV, then
     -- regenerate + escape (see the TAZC_PaletteFormsData.lua header). Coverage
     -- today is Tier 1 (213 concepts); Tier 2 forms are pending. Standard modern
     -- Turkish. Verbs in infinitive (-mek/-mak); nouns in nominative base
@@ -184,33 +184,33 @@ local turkish = {
     --
     -- Translation choices worth knowing (beyond the conflations in the
     -- header):
-    --   STAND = kalkmak           -- "to rise/get up" (durmak = to stop,
-    --                                so kalkmak captures STAND-the-action)
-    --   HIDE = saklanmak          -- reflexive ("to hide oneself"); the
-    --                                transitive saklamak hides something
-    --                                else, which isn't the Tier 1 sense
-    --   FOLLOW = izlemek          -- single-word follow/watch; "takip
-    --                                etmek" is more common but compound
-    --   BREATHE = solumak         -- real Turkish verb; everyday speech
-    --                                often uses compound "nefes almak"
-    --   FEEL = hissetmek          -- emotional sense; physical sensing
-    --                                is duymak (which is HEAR in Tier 1)
-    --   KIN = aile                -- aile means "family"; Turkish doesn't
-    --                                have a separate term for the broader
-    --                                "kinship" abstract concept
-    --   SIBLING = kardeş          -- Turkish has a neutral sibling term,
-    --                                unlike French (frère) and Russian
-    --                                (brat). Both brother and sister are
-    --                                kardeş; gendered forms are erkek
-    --                                kardeş / kız kardeş when needed.
+    --   STAND = kalkmak: "to rise/get up" (durmak = to stop,
+    --                     so kalkmak captures STAND-the-action)
+    --   HIDE = saklanmak: reflexive ("to hide oneself"); the
+    --                     transitive saklamak hides something
+    --                     else, which isn't the Tier 1 sense
+    --   FOLLOW = izlemek: single-word follow/watch; "takip
+    --                     etmek" is more common but compound
+    --   BREATHE = solumak: real Turkish verb; everyday speech
+    --                      often uses compound "nefes almak"
+    --   FEEL = hissetmek: emotional sense; physical sensing
+    --                     is duymak (which is HEAR in Tier 1)
+    --   KIN = aile: aile means "family"; Turkish doesn't
+    --               have a separate term for the broader
+    --               "kinship" abstract concept
+    --   SIBLING = kardeş: Turkish has a neutral sibling term,
+    --                     unlike French (frère) and Russian
+    --                     (brat). Both brother and sister are
+    --                     kardeş; gendered forms are erkek
+    --                     kardeş / kız kardeş when needed.
     lex = require("TAZC_PaletteFormsData").turkish,
 
     -- Zipf frequency order. Forms here are L2 (Turkish) lowercased.
     -- The order is corpus-grounded (wordfreq) and survival-first, so it
-    -- skews toward food/death/threat vocabulary by design -- see the
+    -- skews toward food/death/threat vocabulary by design. See the
     -- GENERATED header below; regenerate via devtools, don't hand-edit.
     zipf = {
-        -- GENERATED by devtools/generate_rankings.py -- do NOT hand-edit.
+        -- GENERATED by devtools/generate_rankings.py. Do NOT hand-edit.
         -- Order: frozen 8.16.1 baseline + frequency-anchored insertions
         -- (see generator docstring). Regenerate after editing forms.tsv.
         -- Rank 1-10
@@ -326,13 +326,13 @@ local turkish = {
     },
 
     -- ========================================================================
-    -- CULTURAL BLOCK -- see TAZC_Palette_French for full schema docs.
+    -- CULTURAL BLOCK: see TAZC_Palette_French for full schema docs.
     --
     -- Turkish culture has rich phrase-conventions that native speakers
     -- learn culturally rather than picking up word-by-word: religious-
     -- origin modals used as everyday emphasis (inşallah, maşallah), set
     -- well-wishes (kolay gelsin, geçmiş olsun), specific greeting/farewell
-    -- pairs. These are prime native-tester validation surface -- a Turkish
+    -- pairs. These are prime native-tester validation surface. A Turkish
     -- speaker will immediately recognize whether each phrase reads as
     -- natural in-context use.
     -- ========================================================================
@@ -368,7 +368,7 @@ local turkish = {
 }
 
 -- Self-register with the language system. Adding/removing this line is the
--- only integration touchpoint -- TAZC_Lang doesn't need to know we exist.
+-- only integration touchpoint. TAZC_Lang doesn't need to know we exist.
 require("TAZC_LangRegistry").register("turkish", turkish)
 
 return turkish

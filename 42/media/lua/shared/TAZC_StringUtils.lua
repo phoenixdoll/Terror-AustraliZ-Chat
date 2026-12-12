@@ -1,14 +1,14 @@
 -- ============================================================================
--- TAZC_StringUtils -- VM-portable UTF-8 character iteration.
+-- TAZC_StringUtils: VM-portable UTF-8 character iteration.
 --
 -- Two runtimes, two string storage models. Lua 5.4 (offline tests): strings
--- are byte arrays -- "ç" is the 2-byte UTF-8 sequence 0xC3 0xA7, #s = 2.
--- Kahlua (PZ Build 42 at runtime): strings are Java-backed codepoint arrays --
+-- are byte arrays: "ç" is the 2-byte UTF-8 sequence 0xC3 0xA7, #s = 2.
+-- Kahlua (PZ Build 42 at runtime): strings are Java-backed codepoint arrays:
 -- the lexer composes adjacent \ddd escapes forming valid UTF-8 into one Java
 -- char, so "ç" becomes a 1-character string at codepoint U+00E7, #s = 1.
 --
 -- Three modules (TAZC_Translate, TAZC_TranslateMorphology, TAZC_TranslateReverseParser)
--- used to each keep a private byte-walking utf8chars() -- correct on Lua 5.4,
+-- used to each keep a private byte-walking utf8chars(): correct on Lua 5.4,
 -- wrong on Kahlua (a composed codepoint like U+00E7/231 misread as a UTF-8
 -- lead byte, over-slicing and dropping characters); tests passed on 5.4 while
 -- the v3 translator silently mis-produced morphology on Kahlua. This module
@@ -16,12 +16,12 @@
 -- accordingly, so both VMs yield the same one-character-substring sequence.
 --
 -- Detection: "\195\167" (U+00E7) is 2 bytes under byte storage, 1 under
--- Kahlua's codepoint composition -- a clean discriminator.
+-- Kahlua's codepoint composition: a clean discriminator.
 -- ============================================================================
 
 -- Default: the runtime probe below. test_string_utils.py forces the codepoint
 -- branch via _G.TAZC_FORCE_KAHLUA_CODEPOINTS = true (set before require), then
--- drives synthetic string.char() bytes through it -- forcing the branch changes
+-- drives synthetic string.char() bytes through it. Forcing the branch changes
 -- which ALGORITHM runs, not how the offline host VM stores strings, but that's
 -- enough to pin the historical lead-byte-misread bug entirely offline.
 local _utf8probe = "\195\167"
@@ -38,7 +38,7 @@ local M = {}
 M.KAHLUA_CODEPOINTS = KAHLUA_CODEPOINTS
 
 -- ----------------------------------------------------------------------------
--- utf8chars(s) -- character iterator; dispatches per the storage model above.
+-- utf8chars(s): character iterator; dispatches per the storage model above.
 -- ----------------------------------------------------------------------------
 function M.utf8chars(s)
     local i = 1
@@ -69,7 +69,7 @@ function M.utf8chars(s)
 end
 
 -- ----------------------------------------------------------------------------
--- utf8len(s) -- character count, not byte count.
+-- utf8len(s): character count, not byte count.
 -- ----------------------------------------------------------------------------
 function M.utf8len(s)
     local n = 0
@@ -78,7 +78,7 @@ function M.utf8len(s)
 end
 
 -- ----------------------------------------------------------------------------
--- utf8charLen(s) -- byte/codepoint span of the FIRST char, mirroring the
+-- utf8charLen(s): byte/codepoint span of the FIRST char, mirroring the
 -- per-VM iterator step. Used by TAZC_Translate's diacritic-stripping to know
 -- how much of the leading char to slice.
 -- ----------------------------------------------------------------------------
@@ -95,7 +95,7 @@ function M.utf8charLen(s)
 end
 
 -- ----------------------------------------------------------------------------
--- lastChar(s) -- final UTF-8 character; nil for empty strings.
+-- lastChar(s): final UTF-8 character; nil for empty strings.
 -- ----------------------------------------------------------------------------
 function M.lastChar(s)
     local last
@@ -104,7 +104,7 @@ function M.lastChar(s)
 end
 
 -- ----------------------------------------------------------------------------
--- dropLast(s, n) -- s minus its last n UTF-8 chars (n defaults 1); empty
+-- dropLast(s, n): s minus its last n UTF-8 chars (n defaults 1); empty
 -- string if n >= the character count of s.
 -- ----------------------------------------------------------------------------
 function M.dropLast(s, n)

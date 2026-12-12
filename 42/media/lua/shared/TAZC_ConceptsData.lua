@@ -1,5 +1,5 @@
 -- ============================================================================
--- TAZC_ConceptsData -- GENERATED from data/concepts.tsv
+-- TAZC_ConceptsData: GENERATED from data/concepts.tsv
 --
 -- DO NOT EDIT BY HAND. Run `python3 devtools/generate_concepts.py` to
 -- regenerate from the source-of-truth TSV.
@@ -61,19 +61,19 @@ M.concepts = {
     BOWL = { tier = 2, en = {"bowl"}, parents = {"CONTAINER"} },
     BOX = { tier = 2, en = {"box"}, parents = {"CONTAINER"} },
     BRAIN = { tier = 2, en = {"brain"}, parents = {"HEAD"} },  -- organ
-    BREAD = { tier = 2, en = {"bread"}, parents = {"FOOD"} },  -- grain cultures — count/mass varies by language
+    BREAD = { tier = 2, en = {"bread"}, parents = {"FOOD"} },  -- grain cultures: count/mass varies by language
     BREAK = { tier = 1, en = {"break"}, parents = {} },
     BREAST = { tier = 1, en = {"breast"}, parents = {"CHEST"} },
     BREATHE = { tier = 1, en = {"breathe"}, parents = {} },
     BRIDGE = { tier = 2, en = {"bridge"}, parents = {} },
     BRING = { tier = 3, en = {"bring"}, parents = {"TAKE"} },
-    BROTHER = { tier = 3, en = {"brother"}, parents = {"SIBLING"} },  -- tr/fr/sl conflate with SIBLING forms - real lexical fact, FINGER=TOE pattern | tr loanword (Arabic/Persian/French origin), harmony-exempt per palette header
+    BROTHER = { tier = 3, en = {"brother"}, parents = {"SIBLING"} },  -- tr/fr/sl conflate with SIBLING forms: real lexical fact, FINGER=TOE pattern | tr loanword (Arabic/Persian/French origin), harmony-exempt per palette header
     BROWN = { tier = 2, en = {"brown"}, parents = {} },
     BRUISE = { tier = 2, en = {"bruise"}, parents = {"WOUND"} },
     BUCKET = { tier = 2, en = {"bucket"}, parents = {"CONTAINER"} },
     BUILD = { tier = 2, en = {"build"}, parents = {"MAKE"} },
     BUILDING = { tier = 2, en = {"building"}, parents = {} },  -- made structure / its parts
-    BULLET = { tier = 2, en = {"bullet"}, parents = {"WEAPON"} },  -- ammunition — count/mass varies by language
+    BULLET = { tier = 2, en = {"bullet"}, parents = {"WEAPON"} },  -- ammunition: count/mass varies by language
     BURN = { tier = 1, en = {"burn"}, parents = {"FIRE"} },  -- Operational: action involving fire
     BUSH = { tier = 2, en = {"bush"}, parents = {"PLANT"} },
     CALM = { tier = 2, en = {"calm"}, parents = {"PEACE"} },
@@ -209,7 +209,7 @@ M.concepts = {
     GRANDFATHER = { tier = 2, en = {"grandfather"}, parents = {"KIN"} },
     GRANDMOTHER = { tier = 2, en = {"grandmother"}, parents = {"KIN"} },
     GRASS = { tier = 1, en = {"grass"}, parents = {} },
-    GREEN = { tier = 2, en = {"green"}, parents = {} },  -- Berlin-Kay stage IV — not in Tier 1's 3
+    GREEN = { tier = 2, en = {"green"}, parents = {} },  -- Berlin-Kay stage IV (not in Tier 1's 3)
     GREY = { tier = 2, en = {"grey"}, parents = {} },
     GRIEF = { tier = 2, en = {"grief"}, parents = {"SADNESS"} },
     GROW = { tier = 2, en = {"grow"}, parents = {} },
@@ -236,7 +236,7 @@ M.concepts = {
     HIT = { tier = 1, en = {"hit", "strike"}, parents = {} },
     HOLD = { tier = 1, en = {"hold"}, parents = {} },
     HOLE = { tier = 3, en = {"hole"}, parents = {} },
-    HOME = { tier = 2, en = {"home"}, parents = {"BUILDING"} },  -- one's own dwelling (felt sense) — boundary w/ HOUSE
+    HOME = { tier = 2, en = {"home"}, parents = {"BUILDING"} },  -- one's own dwelling (felt sense); boundary w/ HOUSE
     HONEY = { tier = 2, en = {"honey"}, parents = {"FOOD"} },
     HOOK = { tier = 2, en = {"hook"}, parents = {"TOOL"} },
     HOPE = { tier = 2, en = {"hope"}, parents = {} },
@@ -245,7 +245,7 @@ M.concepts = {
     HOUR = { tier = 2, en = {"hour"}, parents = {} },  -- unit
     HOUSE = { tier = 2, en = {"house"}, parents = {"BUILDING"} },  -- dwelling
     HOW = { tier = 1, en = {"how"}, parents = {} },
-    HUNDRED = { tier = 2, en = {"hundred"}, parents = {} },  -- highest cardinal — number reach locked here (FOUR–TEN + HUNDRED)
+    HUNDRED = { tier = 2, en = {"hundred"}, parents = {} },  -- highest cardinal: number reach locked here (FOUR-TEN + HUNDRED)
     HUNGRY = { tier = 1, en = {"hungry"}, parents = {} },
     HUNT = { tier = 2, en = {"hunt"}, parents = {} },
     HUSBAND = { tier = 2, en = {"husband"}, parents = {"KIN"} },
@@ -258,11 +258,11 @@ M.concepts = {
     INSECT = { tier = 2, en = {"insect"}, parents = {"ANIMAL"} },  -- bug
     JAR = { tier = 2, en = {"jar"}, parents = {"CONTAINER"} },
     JAW = { tier = 2, en = {"jaw"}, parents = {"FACE"} },
-    JOB = { tier = 3, en = {"job", "task"}, parents = {"WORK"} },  -- sl rabota noun vs rabotat verb - distinct tokens
+    JOB = { tier = 3, en = {"job", "task"}, parents = {"WORK"} },  -- sl rabota noun vs rabotat verb: distinct tokens
     JOY = { tier = 1, en = {"joy", "happy"}, parents = {} },  -- Happy as emotion-state
     JUICE = { tier = 2, en = {"juice"}, parents = {"BEVERAGE"} },
     JUMP = { tier = 1, en = {"jump"}, parents = {} },
-    KEEP = { tier = 3, en = {"keep"}, parents = {"TAKE"} },  -- tr tutmak conflates HOLD - real Turkish polysemy.
+    KEEP = { tier = 3, en = {"keep"}, parents = {"TAKE"} },  -- tr tutmak conflates HOLD, real Turkish polysemy.
     KEY = { tier = 2, en = {"key"}, parents = {"TOOL"} },
     KILL = { tier = 1, en = {"kill"}, parents = {} },
     KIN = { tier = 1, en = {"family", "relative"}, parents = {"PERSON"} },  -- Generic family member
@@ -278,12 +278,12 @@ M.concepts = {
     LEAF = { tier = 1, en = {"leaf"}, parents = {"TREE"} },
     LEARN = { tier = 3, en = {"learn"}, parents = {"KNOW"} },
     LEATHER = { tier = 2, en = {"leather"}, parents = {"MATERIAL"} },
-    LEFT = { tier = 2, en = {"left"}, parents = {} },  -- body-relative — Tier 1 lacks it
+    LEFT = { tier = 2, en = {"left"}, parents = {} },  -- body-relative; Tier 1 lacks it
     LEG = { tier = 1, en = {"leg"}, parents = {"BODY"} },
     LETTER = { tier = 3, en = {"letter", "message"}, parents = {} },  -- tr loanword (Arabic/Persian/French origin), harmony-exempt per palette header
     LIE_DOWN = { tier = 1, en = {"lie", "lie down"}, parents = {} },
     LIFT = { tier = 1, en = {"lift", "raise"}, parents = {} },
-    LIGHT = { tier = 1, en = {"light"}, parents = {} },  -- Illumination -- NOT the quality 'light'
+    LIGHT = { tier = 1, en = {"light"}, parents = {} },  -- Illumination (not the quality 'light')
     LIGHT_WEIGHT = { tier = 1, en = {"light"}, parents = {} },  -- Distinct from LIGHT (illumination)
     LIP = { tier = 1, en = {"lip", "lips"}, parents = {"MOUTH"} },  -- Some languages collapse with MOUTH
     LIVE = { tier = 1, en = {"live"}, parents = {} },  -- Be alive
@@ -292,8 +292,8 @@ M.concepts = {
     LONG_ADJ = { tier = 3, en = {"long"}, parents = {"BIG"} },
     LOOK = { tier = 3, en = {"look", "watch"}, parents = {"SEE"} },
     LOSE = { tier = 2, en = {"lose"}, parents = {} },  -- opposite FIND
-    LOUD = { tier = 3, en = {"loud"}, parents = {"HEAR"} },  -- tr derived from gürültü - real morphology family
-    LOVE = { tier = 2, en = {"love"}, parents = {} },  -- felt — Tier 2 (vs evaluative ones → Tier 3)
+    LOUD = { tier = 3, en = {"loud"}, parents = {"HEAR"} },  -- tr derived from gürültü, real morphology family
+    LOVE = { tier = 2, en = {"love"}, parents = {} },  -- felt: Tier 2 (vs evaluative ones → Tier 3)
     LUCK = { tier = 3, en = {"luck"}, parents = {} },
     LUNG = { tier = 2, en = {"lung"}, parents = {"CHEST"} },  -- organ
     MAKE = { tier = 1, en = {"make", "create"}, parents = {} },
@@ -325,7 +325,7 @@ M.concepts = {
     NAVEL = { tier = 1, en = {"navel", "bellybutton"}, parents = {"BELLY"} },
     NEAR = { tier = 1, en = {"near", "close"}, parents = {} },
     NECK = { tier = 1, en = {"neck"}, parents = {"BODY"} },
-    NEED = { tier = 3, en = {"need"}, parents = {"WANT"} },  -- fr/sl lexicalize as noun/adverbial - natural conversational forms
+    NEED = { tier = 3, en = {"need"}, parents = {"WANT"} },  -- fr/sl lexicalize as noun/adverbial, natural conversational forms
     NEEDLE = { tier = 2, en = {"needle"}, parents = {"TOOL"} },  -- sew/mend
     NEIGHBOUR = { tier = 3, en = {"neighbour", "neighbor"}, parents = {"PERSON"} },
     NEPHEW = { tier = 2, en = {"nephew"}, parents = {"KIN"} },
@@ -335,13 +335,13 @@ M.concepts = {
     NIGHT = { tier = 1, en = {"night"}, parents = {} },  -- Dark-period
     NINE = { tier = 2, en = {"nine"}, parents = {} },
     NO = { tier = 1, en = {"no"}, parents = {} },  -- Refusal/disagreement (vs NONE)
-    NOBODY = { tier = 3, en = {"nobody"}, parents = {"PERSON"} },  -- fr personne conflates with PERSON - real French negative-concord fact, loud flag
+    NOBODY = { tier = 3, en = {"nobody"}, parents = {"PERSON"} },  -- fr personne conflates with PERSON, real French negative-concord fact, loud flag
     NOISE = { tier = 3, en = {"noise", "sound"}, parents = {"HEAR"} },
     NONE = { tier = 1, en = {"none", "nothing"}, parents = {} },  -- Distinct from NO (refusal)
     NOON = { tier = 2, en = {"noon"}, parents = {"DAY"} },
     NORTH = { tier = 2, en = {"north"}, parents = {} },  -- cardinal
     NOSE = { tier = 1, en = {"nose"}, parents = {"HEAD"} },
-    NOT = { tier = 1, en = {"not"}, parents = {} },  -- Negation marker -- distinct from NO in many langs
+    NOT = { tier = 1, en = {"not"}, parents = {} },  -- Negation marker, distinct from NO in many langs
     NOW = { tier = 1, en = {"now"}, parents = {} },
     NUT = { tier = 2, en = {"nut"}, parents = {"FOOD", "PLANT"} },  -- forageable
     OIL = { tier = 2, en = {"oil"}, parents = {"MATERIAL"} },
@@ -360,7 +360,7 @@ M.concepts = {
     PERSON = { tier = 1, en = {"person", "people"}, parents = {} },
     PIG = { tier = 2, en = {"pig"}, parents = {"ANIMAL"} },
     PINK = { tier = 2, en = {"pink"}, parents = {} },
-    PLAN = { tier = 3, en = {"plan"}, parents = {"THINK"} },  -- tr/fr loan-cognate triple - real in all three; tr loanword harmony-exempt
+    PLAN = { tier = 3, en = {"plan"}, parents = {"THINK"} },  -- tr/fr loan-cognate triple, real in all three; tr loanword harmony-exempt
     PLANT = { tier = 2, en = {"plant"}, parents = {} },  -- rooted growing thing
     PLASTIC = { tier = 2, en = {"plastic"}, parents = {"MATERIAL"} },  -- modern; PZ-era
     PLATE = { tier = 2, en = {"plate"}, parents = {"CONTAINER"} },
@@ -375,7 +375,7 @@ M.concepts = {
     PURPLE = { tier = 2, en = {"purple"}, parents = {} },
     PUSH = { tier = 1, en = {"push"}, parents = {} },
     QUIET = { tier = 3, en = {"quiet"}, parents = {} },
-    RADIO = { tier = 3, en = {"radio"}, parents = {"TOOL"} },  -- loan triple - real in all three; tr loanword harmony-exempt
+    RADIO = { tier = 3, en = {"radio"}, parents = {"TOOL"} },  -- loan triple, real in all three; tr loanword harmony-exempt
     RAIN = { tier = 1, en = {"rain"}, parents = {} },
     RAT = { tier = 2, en = {"rat"}, parents = {"ANIMAL"} },  -- vermin
     READ = { tier = 2, en = {"read"}, parents = {} },  -- pairs with BOOK
@@ -387,7 +387,7 @@ M.concepts = {
     RIB = { tier = 2, en = {"rib"}, parents = {"CHEST"} },
     RICE = { tier = 2, en = {"rice"}, parents = {"GRAIN"} },  -- rice cultures
     RICH = { tier = 3, en = {"rich"}, parents = {} },
-    RIGHT = { tier = 2, en = {"right"}, parents = {} },  -- body-relative — Tier 1 lacks it
+    RIGHT = { tier = 2, en = {"right"}, parents = {} },  -- body-relative; Tier 1 lacks it
     RIVER = { tier = 1, en = {"river"}, parents = {"WATER"} },  -- 'Flowing water'
     ROAD = { tier = 2, en = {"road"}, parents = {} },
     ROOF = { tier = 2, en = {"roof"}, parents = {"BUILDING"} },
@@ -398,8 +398,8 @@ M.concepts = {
     RUN = { tier = 1, en = {"run"}, parents = {"WALK"} },  -- Operational: faster-than-walk
     SACK = { tier = 2, en = {"sack"}, parents = {"CONTAINER"} },
     SADNESS = { tier = 1, en = {"sad", "sadness"}, parents = {} },
-    SAFE = { tier = 3, en = {"safe"}, parents = {"GOOD"} },  -- tr derives güvenmek - real morphology family; fr sûr also=sure, real polysemy
-    SALT = { tier = 2, en = {"salt"}, parents = {"MATERIAL", "FOOD"} },  -- seasoning/preserve — boundary w/ FOOD
+    SAFE = { tier = 3, en = {"safe"}, parents = {"GOOD"} },  -- tr derives güvenmek, real morphology family; fr sûr also=sure, real polysemy
+    SALT = { tier = 2, en = {"salt"}, parents = {"MATERIAL", "FOOD"} },  -- seasoning/preserve; boundary w/ FOOD
     SAME = { tier = 1, en = {"same"}, parents = {} },
     SAND = { tier = 1, en = {"sand"}, parents = {"EARTH"} },
     SAW = { tier = 2, en = {"saw"}, parents = {"TOOL"} },
@@ -436,7 +436,7 @@ M.concepts = {
     SLEEP = { tier = 1, en = {"sleep"}, parents = {} },
     SLOW = { tier = 1, en = {"slow"}, parents = {} },
     SMALL = { tier = 1, en = {"small", "little"}, parents = {} },
-    SMELL = { tier = 1, en = {"smell"}, parents = {} },  -- Verb sense -- to perceive smell
+    SMELL = { tier = 1, en = {"smell"}, parents = {} },  -- Verb sense: to perceive smell
     SMOKE = { tier = 1, en = {"smoke"}, parents = {"FIRE"} },
     SNAKE = { tier = 2, en = {"snake"}, parents = {"ANIMAL"} },
     SNOW = { tier = 1, en = {"snow"}, parents = {} },  -- Conflated with ICE in tropical langs
@@ -460,7 +460,7 @@ M.concepts = {
     STAR = { tier = 1, en = {"star"}, parents = {} },
     START = { tier = 3, en = {"start", "begin"}, parents = {} },
     STAY = { tier = 3, en = {"stay", "remain"}, parents = {} },
-    STEAL = { tier = 3, en = {"steal"}, parents = {"TAKE"} },  -- tr çalmak also=play instrument; fr voler also=fly - both real polysemy, conflation flagged
+    STEAL = { tier = 3, en = {"steal"}, parents = {"TAKE"} },  -- tr çalmak also=play instrument; fr voler also=fly, both real polysemy, conflation flagged
     STOMACH = { tier = 2, en = {"stomach"}, parents = {"BELLY"} },  -- organ (vs BELLY exterior)
     STONE = { tier = 1, en = {"stone", "rock"}, parents = {"EARTH"} },
     STOP = { tier = 2, en = {"stop"}, parents = {} },
@@ -501,7 +501,7 @@ M.concepts = {
     TOOL = { tier = 2, en = {"tool"}, parents = {} },  -- implement for a task
     TOOTH = { tier = 1, en = {"tooth", "teeth"}, parents = {"MOUTH"} },
     TOP = { tier = 3, en = {"top"}, parents = {} },
-    TORCH = { tier = 2, en = {"torch"}, parents = {"TOOL", "LIGHT"} },  -- portable light source — implement + illumination (dual-parent)
+    TORCH = { tier = 2, en = {"torch"}, parents = {"TOOL", "LIGHT"} },  -- portable light source: implement + illumination (dual-parent)
     TOUCH = { tier = 1, en = {"touch", "feel"}, parents = {} },  -- Verb sense; splits with FEEL (emotion)
     TOWN = { tier = 2, en = {"town"}, parents = {} },  -- settlement
     TRADE = { tier = 2, en = {"trade"}, parents = {"GIVE"} },  -- exchange

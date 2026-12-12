@@ -1,15 +1,15 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Speech Bubble
+    Terror AustraliZ Chat: Speech Bubble
     
     Renders speech bubbles above players using ISUIElement with direct drawText.
     Supports standard speech, radio, emote, and narration bubble styles.
     
     BUBBLE TYPES:
-    - Standard: new(player, message, channel) - Normal proximity speech
-    - Radio: newRadio(...) - Radio transmission with distinct style
-    - Emote: newEmote(name, action, target) - *Name action* format
-    - Do: newDo(narration, target) - Environment narration
+    - Standard: new(player, message, channel), normal proximity speech
+    - Radio: newRadio(...), radio transmission with distinct style
+    - Emote: newEmote(name, action, target), *Name action* format
+    - Do: newDo(narration, target), environment narration
     
     Author: Kialae (Mongoose Server)
     License: MIT
@@ -70,7 +70,7 @@ end
 
 --[[
     Convert world coords to screen position. Thin wrapper over the shared
-    projection math (TAZC_Bio._screenPosition -- see TAZC_Bio for why it's
+    projection math (TAZC_Bio._screenPosition, see TAZC_Bio for why it's
     homed there and not here) that fixes this file's yAdjust constant.
     @param target   Player/IsoObject with getX/Y/Z, or table {x=, y=, z=}
     @param width    Bubble width for centering
@@ -93,7 +93,7 @@ end
 
 -- ============================================================================
 -- MOUSE PASS-THROUGH
--- Return false to not consume events - allows clicking through bubbles
+-- Return false to not consume events; allows clicking through bubbles
 -- ============================================================================
 
 function TAZC_Bubble:onMouseDown(x, y)
@@ -129,7 +129,7 @@ end
 
 -- M3(a) fix: resolve the texture set to actually draw with, given a
 -- requested style. A missing/broken set (e.g. sign/ failing to load) used
--- to make :render() draw NOTHING at all -- not even the text -- an
+-- to make :render() draw NOTHING at all, not even the text, an
 -- invisible bubble with real content silently lost. Falls back to the
 -- baked-in "simple" style instead, once, quietly logged; only if simple
 -- itself is somehow missing is there truly nothing to draw (tex.center
@@ -139,7 +139,7 @@ local function resolveTextures(style)
     local tex = loadTextures(style)
     if tex.center then return tex end
     if style == "simple" then return tex end
-    dbg("resolveTextures: style '%s' failed to load (missing textures) -- falling back to 'simple'",
+    dbg("resolveTextures: style '%s' failed to load (missing textures), falling back to 'simple'",
         tostring(style))
     return loadTextures("simple")
 end
@@ -194,7 +194,7 @@ function TAZC_Bubble:render()
     end
     
     -- Avatar: custom PNG portrait when set (and never for anonymized
-    -- speakers -- gated at construction), else the 3D character model
+    -- speakers, gated at construction), else the 3D character model
     local textOffsetX = 0
     if self.useAvatar and self.player then
         textOffsetX = self.avatarWidth + self.avatarPadding
@@ -208,7 +208,7 @@ function TAZC_Bubble:render()
             end)
             if not okDraw then
                 -- A corrupt/vanished texture degrades to the 3D model
-                -- silently -- one dbg line, never an error.
+                -- silently, one dbg line, never an error.
                 dbg("render: portrait draw failed; falling back to 3D model")
                 self.avatarTexture = nil
             end
@@ -302,7 +302,7 @@ end
     @param hideAvatar    Optional: hide the 3D avatar (for distant speakers)
     @param characterName Optional: override character name for emote conversion
     @param isAnonymous   Optional: speaker is anonymized (masked OR distant).
-                         Gates the custom PNG portrait -- a masked speaker
+                         Gates the custom PNG portrait; a masked speaker
                          keeps the 3D-model fallback (it shows the masked
                          in-world appearance, which leaks nothing; a custom
                          portrait would fingerprint the player instantly).
@@ -334,7 +334,7 @@ function TAZC_Bubble:new(player, message, channel, hideAvatar, characterName, is
         and avatarMode ~= "off"
 
     -- Custom PNG portrait ("png" mode only; 3D model is the fallback).
-    -- ANONYMITY LAW: never for an anonymized speaker -- see the isAnonymous
+    -- ANONYMITY LAW: never for an anonymized speaker; see the isAnonymous
     -- doc above. getTextureForPlayer is nil-safe and never errors.
     local avatarTexture = nil
     if useAvatar and avatarMode == "png" and not isAnonymous then
@@ -452,7 +452,7 @@ end
     @param isPrivate Headphone flag on the routed radio message. The server
                      already delivered this message to only the one
                      receiver it resolved for the frequency (see
-                     TAZC_Server.processMessage's routeRadio stage) -- there's
+                     TAZC_Server.processMessage's routeRadio stage); there's
                      no separate owner-only gate to apply here. Kept only
                      for the dbg line below.
     @param volume    Radio volume (affects opacity)
@@ -552,7 +552,7 @@ end
     @return TAZC_Bubble instance or nil
 ]]
 function TAZC_Bubble:newEmote(characterName, action, target)
-    dbg("newEmote: %s - %s", tostring(characterName), tostring(action and action:sub(1, 30) or "nil"))
+    dbg("newEmote: %s: %s", tostring(characterName), tostring(action and action:sub(1, 30) or "nil"))
     
     if not action or action == "" then
         dbg("newEmote: empty action")

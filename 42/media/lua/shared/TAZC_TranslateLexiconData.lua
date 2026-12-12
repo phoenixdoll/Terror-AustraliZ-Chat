@@ -1,5 +1,5 @@
 -- ============================================================================
--- TAZC_TranslateLexiconData -- GENERATED from data/lexicon/*.csv
+-- TAZC_TranslateLexiconData: GENERATED from data/lexicon/*.csv
 --
 -- DO NOT EDIT BY HAND. Run `python3 devtools/generate_lexicon.py` to
 -- regenerate from the source-of-truth CSVs.

@@ -1,14 +1,14 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Configuration
+    Terror AustraliZ Chat: Configuration
 
     Central configuration for all Terror AustraliZ Chat modules. Shared between
-    client and server - changes here affect both.
+    client and server; changes here affect both.
 
     CUSTOMIZATION:
     Server operators can configure via Sandbox Options in the game UI.
     For advanced settings not in sandbox, edit values below.
-    See docs/ARCHITECTURE.md -- its own preamble explains why the old
+    See docs/ARCHITECTURE.md; its own preamble explains why the old
     docs/TECHNICAL.md is gone rather than updated.
 
     Author: Kialae (Mongoose Server)
@@ -64,14 +64,14 @@ local function getSandboxEnum(name, values, default)
     return default
 end
 
--- Enum value orders -- must match the sandbox-options definitions.
+-- Enum value orders: must match the sandbox-options definitions.
 local DEATH_RESET_VALUES        = { "notify", "auto", "off" }
 local ACQUISITION_SPEED_VALUES  = { "slow", "default", "fast" }
 local BUBBLE_AVATAR_MODE_VALUES = { "model", "png", "off" }
 
 -- Signing-gesture emote choices. Order matches the SignGestureDefault/
 -- SignGestureYell enum options in sandbox-options.txt and their
--- Sandbox_EN.txt option labels -- all three lists must stay in lockstep.
+-- Sandbox_EN.txt option labels; all three lists must stay in lockstep.
 -- Each string is a real vanilla emote name (ISEmoteRadialMenu.lua's
 -- defaultMenu), playable via IsoGameCharacter:playEmote(name).
 local SIGN_GESTURE_VALUES = {
@@ -83,15 +83,15 @@ local SIGN_GESTURE_VALUES = {
 -- SANDBOX VARIABLE SPECS
 -- Single source of truth for every sandbox-backed TAZC_Config value. Each
 -- entry below drives BOTH the boot-time defaults (applied once, near the
--- bottom of this file) and reloadSandboxVars() -- the exact same loop over
+-- bottom of this file) and reloadSandboxVars(), the exact same loop over
 -- the exact same list, so the two paths can never drift apart again.
 --
---   section    - TAZC_Config sub-table name, or nil for a top-level field
---   field      - key within that section (or within TAZC_Config itself)
---   sandboxKey - name under SandboxVars.TAZC
---   default    - fallback value (offline harness / SandboxVars absent)
---   enumValues - if set, resolved via getSandboxEnum instead of getSandboxVar
---   transform  - optional function(value) -> value, applied after resolution
+--   section    : TAZC_Config sub-table name, or nil for a top-level field
+--   field      : key within that section (or within TAZC_Config itself)
+--   sandboxKey : name under SandboxVars.TAZC
+--   default    : fallback value (offline harness / SandboxVars absent)
+--   enumValues : if set, resolved via getSandboxEnum instead of getSandboxVar
+--   transform  : optional function(value) -> value, applied after resolution
 -- ============================================================================
 
 local SANDBOX_SPECS = {
@@ -117,7 +117,7 @@ local SANDBOX_SPECS = {
     -- Admin event narration (v8.16.2). The storyteller's voice for
     -- long-range roleplay events: always DOUBLE the yell range, derived
     -- from the YellRange sandbox option so it scales with server
-    -- configuration automatically -- no sandbox option of its own.
+    -- configuration automatically; no sandbox option of its own.
     -- (120 tiles at the default yell of 60.) Admin-gated in TAZC_Server.
     { section = "Ranges", field = "event", sandboxKey = "YellRange", default = 60,
       transform = function(v) return v * 2 end },
@@ -129,7 +129,7 @@ local SANDBOX_SPECS = {
     -- may raise it to 2000 for long emotes/narration.
     { section = nil, field = "MaxMessageLength", sandboxKey = "MaxMessageLength", default = 500 },
 
-    -- Language acquisition -- v8.16.1 "Voices" addressedness heuristic.
+    -- Language acquisition: v8.16.1 "Voices" addressedness heuristic.
     { section = "Lang", field = "addressedDistance", sandboxKey = "AddressedDistance", default = 6 },
 
     -- Language system master toggles
@@ -142,7 +142,7 @@ local SANDBOX_SPECS = {
     -- ASL (v1): the first per-language toggle, plus the Deaf-trait
     -- enforcement it depends on. Both read LIVE at their point of use
     -- (TAZC_LangCommands' speaking-language gate; TAZC_Anonymity.deafReception)
-    -- rather than through the boot-time cache below -- same reasoning as
+    -- rather than through the boot-time cache below; same reasoning as
     -- Anonymity/Bubble: a server operator flipping either mid-session
     -- should take effect without a reconnect.
     { section = nil, field = "ASLEnabled",        sandboxKey = "ASLEnabled",        default = true },
@@ -171,7 +171,7 @@ local SANDBOX_SPECS = {
     { section = "Nameplate", field = "visibility", sandboxKey = "NameplateVisibility", default = 2 },
     { section = "Nameplate", field = "hoverOnly",  sandboxKey = "NameplateHoverOnly", default = true },
 
-    -- Dog nameplates (CompanionDogs mod compatibility -- TAZC_DogNameplate.lua).
+    -- Dog nameplates (CompanionDogs mod compatibility: TAZC_DogNameplate.lua).
     -- A separate toggle from the player Nameplate section above since it
     -- governs a shim over a third-party mod's own name display, not TAZC's
     -- own nameplate system.
@@ -193,7 +193,7 @@ local SANDBOX_SPECS = {
     { section = "Translation", field = "echoEnabled", sandboxKey = "TranslationEchoEnabled", default = false },
 
     -- Signing gestures (v1). cooldownMs stores the sandbox's seconds value
-    -- as milliseconds -- TAZC_SignGesture.consider() works in ms (matches
+    -- as milliseconds; TAZC_SignGesture.consider() works in ms (matches
     -- TAZC_Core.getTimeMs()).
     { section = "SignGesture", field = "enabled", sandboxKey = "SignGestureEnabled", default = true },
     { section = "SignGesture", field = "cooldownMs", sandboxKey = "SignGestureCooldown", default = 5,
@@ -233,7 +233,7 @@ TAZC_Config.Ranges = {
 -- ============================================================================
 -- MESSAGE LENGTH
 -- MaxMessageLength is fully sandbox-backed; see SANDBOX_SPECS above. No
--- static declaration needed here -- applySandboxDefaults() sets it directly
+-- static declaration needed here; applySandboxDefaults() sets it directly
 -- on TAZC_Config.
 -- ============================================================================
 
@@ -254,18 +254,18 @@ TAZC_Config.Lang = {}
 -- LANGUAGE SYSTEM (master toggles)
 -- The RP language / babble system as a whole. Both fields sandbox-backed;
 -- see SANDBOX_SPECS above.
---   enabled    - master switch for the language barrier system
---   deathReset - what happens when a brand-new character shows up on a
+--   enabled    : master switch for the language barrier system
+--   deathReset : what happens when a brand-new character shows up on a
 --                username that still carries language state from a
 --                previous life:
---                  "notify" - tell them the old words carried over
---                  "auto"   - reset the carried-over state automatically
---                  "off"    - do nothing
+--                  "notify" : tell them the old words carried over
+--                  "auto"   : reset the carried-over state automatically
+--                  "off"    : do nothing
 -- ============================================================================
 
 TAZC_Config.Languages = {}
 
--- speed: "slow" | "default" | "fast" -- sandbox-backed, see SANDBOX_SPECS above.
+-- speed: "slow" | "default" | "fast"; sandbox-backed, see SANDBOX_SPECS above.
 TAZC_Config.Acquisition = {}
 
 -- ============================================================================
@@ -275,31 +275,31 @@ TAZC_Config.Acquisition = {}
 
 TAZC_Config.ChannelColors = {
     -- Proximity speech
-    whisper = {180, 180, 180},      -- Gray - quiet, subdued
-    say = {255, 255, 255},          -- White - neutral, default
-    yell = {255, 200, 50},          -- Yellow/Orange - attention-grabbing
-    low = {150, 150, 150},          -- Darker gray - even more subdued
+    whisper = {180, 180, 180},      -- Gray: quiet, subdued
+    say = {255, 255, 255},          -- White: neutral, default
+    yell = {255, 200, 50},          -- Yellow/Orange: attention-grabbing
+    low = {150, 150, 150},          -- Darker gray: even more subdued
 
     -- Roleplay channels
-    emote = TAZC_Core.Colors.EMOTE_AMBER, -- Soft amber/peach - warm action color
-    emoteLong = TAZC_Core.Colors.EMOTE_AMBER, -- Same as /me -- only range differs
-    ["do"] = {200, 180, 255},       -- Soft lavender - environmental/narrative
-    doLong = {200, 180, 255},       -- Same as /do -- only range differs
+    emote = TAZC_Core.Colors.EMOTE_AMBER, -- Soft amber/peach: warm action color
+    emoteLong = TAZC_Core.Colors.EMOTE_AMBER, -- Same as /me; only range differs
+    ["do"] = {200, 180, 255},       -- Soft lavender: environmental/narrative
+    doLong = {200, 180, 255},       -- Same as /do; only range differs
     mood = TAZC_Core.Colors.MOOD_PURPLE,  -- Purple/lavender (AE6DB5)
-    event = {235, 145, 205},        -- Orchid/rose - admin event narration
+    event = {235, 145, 205},        -- Orchid/rose: admin event narration
 
     -- Meta channels
-    ooc = {100, 200, 255},          -- Light blue - clearly out of character
-    all = {150, 220, 255},          -- Brighter blue - global OOC
-    admin = {255, 100, 100},        -- Red - important, authority
-    system = {255, 220, 100},       -- Gold/yellow - server messages, MOTD
+    ooc = {100, 200, 255},          -- Light blue: clearly out of character
+    all = {150, 220, 255},          -- Brighter blue: global OOC
+    admin = {255, 100, 100},        -- Red: important, authority
+    system = {255, 220, 100},       -- Gold/yellow: server messages, MOTD
 
     -- Group channels
-    faction = {100, 255, 100},      -- Green - team color
-    safehouse = {255, 200, 100},    -- Orange - home/safety color
+    faction = {100, 255, 100},      -- Green: team color
+    safehouse = {255, 200, 100},    -- Orange: home/safety color
 
     -- Radio
-    radio = {120, 220, 200},        -- Teal/cyan - electronic/radio feel
+    radio = {120, 220, 200},        -- Teal/cyan: electronic/radio feel
 }
 
 -- ============================================================================
@@ -344,12 +344,12 @@ TAZC_Config.Radio = {
 -- SPEECH BUBBLE SETTINGS
 -- enabled, duration, avatarMode are sandbox-backed; see SANDBOX_SPECS above.
 --   avatarMode fills the little portrait box in speech bubbles:
---     "model" - the speaker's 3D character model (current behavior)
---     "png"   - the speaker's admin-approved custom portrait, falling
+--     "model" : the speaker's 3D character model (current behavior)
+--     "png"   : the speaker's admin-approved custom portrait, falling
 --               back to the 3D model when they haven't set one (and
---               ALWAYS falling back for masked speakers -- a custom
+--               ALWAYS falling back for masked speakers; a custom
 --               image identifies a player harder than a name)
---     "off"   - no portrait box at all
+--     "off"   : no portrait box at all
 -- ============================================================================
 
 TAZC_Config.Bubble = {
@@ -366,7 +366,7 @@ TAZC_Config.Bubble = {
     showAvatar = true,
 
     -- Texture set for a SIGNED-modality speech bubble (see
-    -- common/media/ui/TAZC/bubble/) -- style resolution gains this
+    -- common/media/ui/TAZC/bubble/); style resolution gains this
     -- modality case beside TAZC_Config.Radio's per-channel choice above.
     signStyle = "sign",
 }
@@ -388,7 +388,7 @@ TAZC_Config.Panel = {
     maxMessages = 100,
 
     -- Wrap-width fallback when the panel reports an unreasonably narrow
-    -- width (TAZC_ChatPanel.lua ~669) -- not a panel dimension itself.
+    -- width (TAZC_ChatPanel.lua ~669); not a panel dimension itself.
     defaultWidth = 400,
 
     -- Margin around text content
@@ -457,13 +457,13 @@ TAZC_Config.Translation = {}
 -- ============================================================================
 -- SIGNING GESTURES (v1)
 -- A signed (ASL) message the local player sends plays a hand-gesture emote
--- on their own avatar -- presentation only (MONGOOSECHAT_DESIGN_NOTES.md
+-- on their own avatar; presentation only (MONGOOSECHAT_DESIGN_NOTES.md
 -- "SIGNING GESTURES"). All four fields sandbox-backed; see SANDBOX_SPECS
 -- above.
---   enabled        - master toggle
---   cooldownMs     - minimum time between fires, in milliseconds
---   gestureDefault - emote name for say/whisper/low (subtle)
---   gestureYell    - emote name for yell / sign-shout (big, emphatic)
+--   enabled        : master toggle
+--   cooldownMs     : minimum time between fires, in milliseconds
+--   gestureDefault : emote name for say/whisper/low (subtle)
+--   gestureYell    : emote name for yell / sign-shout (big, emphatic)
 -- Decision logic (own-message check, modality, cooldown) lives in the pure
 -- shared/TAZC_SignGesture.lua; client/TAZC_Client.lua is the thin glue that
 -- calls it and fires the real playEmote().

@@ -1,14 +1,14 @@
--- TAZC_Sanitize -- shared text-region protection for IC chat.
+-- TAZC_Sanitize: shared text-region protection for IC chat.
 --
 -- =============================================================================
 -- WHY THIS EXISTS
 -- =============================================================================
 -- TAZC_Lang.renderWithLangs (babble) and TAZC_Server.addPacketLoss (radio static)
--- both need "extract regions to protect, transform the rest, restore" -- and
+-- both need "extract regions to protect, transform the rest, restore", and
 -- used to each hand-roll it, sharing the same nested-region bug: pairs()
 -- iteration is order-undefined, so forward-insertion restored inner-first,
 -- leaving the outer placeholder's content as literal "PLACEHOLDER1" text with
--- no second pass. Fixed once here, with the protection set now declarative --
+-- no second pass. Fixed once here, with the protection set now declarative:
 -- both call sites share the same defaults, so a new region type is one edit,
 -- not three.
 --
@@ -22,16 +22,16 @@
 -- partial-matches **mood**'s inner *s); OOC parens last (no conflict).
 --
 -- =============================================================================
--- KNOWN LIMITATION -- same-type nesting
+-- KNOWN LIMITATION: same-type nesting
 -- =============================================================================
 -- Cross-type nesting round-trips fine (`*walks **proudly** in*`, `((aside
 -- with **stress** inside))`); same-type deep nesting (`((outer ((inner))
--- outer))`) doesn't -- the non-greedy regex matches only the first complete
+-- outer))`) doesn't: the non-greedy regex matches only the first complete
 -- pair, leaving the outer wrap's trailing chunk in the babble path.
 -- Vanishingly rare in real RP.
 --
 -- =============================================================================
--- KNOWN LIMITATION -- decoy ordering
+-- KNOWN LIMITATION: decoy ordering
 -- =============================================================================
 -- restore() replaces one occurrence per key, not all of them (see restore()'s
 -- own comment for why), so a player typing placeholder-shaped text no longer
@@ -42,24 +42,24 @@
 -- common case, and the one a player could plausibly hit); a decoy placed
 -- earlier in the text than the real placeholder can still swap which
 -- occurrence receives which content. Deliberately not chasing full
--- positional tracking for that combination -- same "vanishingly rare" call
--- as the nesting limitation above.
+-- positional tracking for that combination (the same "vanishingly rare" call
+-- as the nesting limitation above).
 --
 -- =============================================================================
 -- PUBLIC API
 -- =============================================================================
 --   M.protect(text, opts)            -> workingText, blocks, order
 --   M.restore(text, blocks, order)   -> text
---   M.DEFAULT_PATTERNS / M.DEFAULT_PATTERN_ORDER -- read-only by convention;
+--   M.DEFAULT_PATTERNS / M.DEFAULT_PATTERN_ORDER: read-only by convention;
 --     TAZC_Radio.findProtectedSpans sources its span-shapes from these so a
 --     future pattern can't silently miss its clamp logic.
---   opts.keyTemplate -- placeholder key format (default "MCSAN%d"); must be
+--   opts.keyTemplate: placeholder key format (default "MCSAN%d"); must be
 --     Lua-pattern-safe. Override for log compatibility, e.g. "MCBLEED%d".
 
 local M = {}
 
 -- Each entry: pattern (Lua regex, one capture group) + wrap(content) -> original
--- string with delimiters. Single source of truth -- see PUBLIC API above.
+-- string with delimiters. Single source of truth; see PUBLIC API above.
 local DEFAULT_PATTERNS = {
     asteriskMood = {
         pattern = "%*%*(.-)%*%*",
@@ -118,16 +118,16 @@ end
 -- =============================================================================
 -- restore(text, blocks, order) -> text
 -- =============================================================================
--- REVERSE insertion order -- the nested-region fix: outer wraps insert after
+-- REVERSE insertion order (the nested-region fix): outer wraps insert after
 -- their contents (outer patterns match a string that already has inner
 -- placeholders), so restoring outer-first would surface inner placeholders
 -- as literal text.
 --
--- Replacement is a function, not a string -- gsub would otherwise read `%`
+-- Replacement is a function, not a string, because gsub would otherwise read `%`
 -- in user content as a Lua-pattern capture reference (breaks `*100% sure*`).
 --
 -- ONE occurrence per key, not all of them (the trailing `1` on gsub below).
--- A player can type placeholder-shaped text themselves -- "MCBLEED1" is a
+-- A player can type placeholder-shaped text themselves: "MCBLEED1" is a
 -- perfectly ordinary word to a person who doesn't know it's this pass's
 -- sentinel format. A global gsub here restores every coincidental match,
 -- silently overwriting the player's own words with whatever this key's
@@ -153,14 +153,14 @@ end
 -- =============================================================================
 -- extractQuoted(text) -> string or nil
 -- =============================================================================
--- Pulls the spoken-aloud portion out of an action line -- e.g. /me text like
--- `scratches nose. "This is a message I want on the radio."` -- for TAZC_Server's
+-- Pulls the spoken-aloud portion out of an action line (e.g. /me text like
+-- `scratches nose. "This is a message I want on the radio."`) for TAZC_Server's
 -- radio routing (an emote otherwise never transmits: see routeRadio's
 -- radioChannels gate). Only content inside "..." counts as speech; the plain
 -- narration and any **mood** aside are never radio content, so a mood marker
 -- typed INSIDE a quote is stripped too, defensively, even though real RP
 -- style would never nest one there. Multiple quoted spans in one line
--- concatenate (space-joined) into a single transmission -- one /me is one
+-- concatenate (space-joined) into a single transmission: one /me is one
 -- utterance, matching how every other channel sends one radio message per
 -- player message.
 -- Returns nil (not "") when there's nothing to transmit, so callers can

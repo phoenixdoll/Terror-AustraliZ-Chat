@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Chat Input Handler
+    Terror AustraliZ Chat: Chat Input Handler
     
     Intercepts vanilla chat input and routes messages through Terror AustraliZ Chat.
     Handles command prefix parsing, channel selection, and typing indicators.
@@ -52,7 +52,7 @@ local lastMessageSentTime = 0  -- Cooldown to prevent Enter from reopening chat 
 local ENTER_COOLDOWN_MS = 200  -- Ignore Enter for this long after sending
 
 -- Command history: a per-session ring of SENT messages (~50 deep, no
--- duplicates-in-a-row). Session-memory only -- NOT persisted, fresh every
+-- duplicates-in-a-row). Session-memory only: NOT persisted, fresh every
 -- login. Cycle/dedup/cap logic lives in TAZC_InputHistory.lua (pure,
 -- offline-testable); this module is thin glue over it.
 local inputHistory = TAZC_InputHistory.new()
@@ -102,7 +102,7 @@ local PREFIXES = {
 }
 
 -- E2 ergonomics (2026-07-08): the one-shot "@<language> message" prefix is
--- deliberately NOT a PREFIXES entry and never will be -- "@" isn't a
+-- deliberately NOT a PREFIXES entry and never will be: "@" isn't a
 -- channel switch, it's a per-message language override. A message that
 -- starts with "@" and isn't otherwise a "/" command falls straight through
 -- parsePrefix (no match) to the plain-text branch below and is forwarded to
@@ -241,7 +241,7 @@ end
 
 -- ============================================================================
 -- LOCAL FEEDBACK
--- Client-only system lines in the chat panel -- no server round-trip.
+-- Client-only system lines in the chat panel. No server round-trip.
 -- Mirrors the render shape of ClientCommands.SystemMessage in TAZC_Client.
 -- ============================================================================
 
@@ -258,7 +258,7 @@ end
 
 --[[
     Local player's access level, lowercased ("admin", "moderator", ...).
-    Returns nil when it can't be read positively -- callers must treat nil
+    Returns nil when it can't be read positively; callers must treat nil
     as UNKNOWN, not as denial. Client-side only: every admin surface is
     re-gated server-side; this merely shapes local UX (usage lines, /tazc
     help extras, sparing non-admins a round-trip).
@@ -281,48 +281,48 @@ local function addUsage(names, line)
         BARE_USAGE[name] = line
     end
 end
-addUsage({"/whisper", "/w"}, "Usage: /whisper <message>  (or /w) -- heard only right beside you.")
-addUsage({"/say", "/s"}, "Usage: /say <message>  (or /s) -- a normal speaking voice.")
-addUsage({"/yell", "/y"}, "Usage: /yell <message>  (or /y) -- a shout that carries.")
-addUsage({"/low", "/l"}, "Usage: /low <message>  (or /l) -- kept low, for those close by.")
-addUsage({"/me", "/em", "/e"}, "Usage: /me <action>  (or /em, /e) -- an action, shown as *Name waves*.")
-addUsage({"/do"}, "Usage: /do <text> -- narrate the scene for everyone nearby.")
-addUsage({"/melong"}, "Usage: /melong <action> -- same as /me, but seen at yell range.")
-addUsage({"/dolong"}, "Usage: /dolong <text> -- same as /do, but heard at yell range.")
-addUsage({"/event"}, "Usage: /event <narration> -- storyteller's narration that carries far (admins).")
-addUsage({"/you"}, "Usage: /you <feeling> -- a private note of how you're feeling; only you see it.")
-addUsage({"/ooc", "/o"}, "Usage: /ooc <message>  (or /o) -- out-of-character, heard nearby.")
-addUsage({"/all"}, "Usage: /all <message> -- out-of-character, the whole server hears.")
+addUsage({"/whisper", "/w"}, "Usage: /whisper <message>  (or /w): heard only right beside you.")
+addUsage({"/say", "/s"}, "Usage: /say <message>  (or /s): a normal speaking voice.")
+addUsage({"/yell", "/y"}, "Usage: /yell <message>  (or /y): a shout that carries.")
+addUsage({"/low", "/l"}, "Usage: /low <message>  (or /l): kept low, for those close by.")
+addUsage({"/me", "/em", "/e"}, "Usage: /me <action>  (or /em, /e): an action, shown as *Name waves*.")
+addUsage({"/do"}, "Usage: /do <text>: narrate the scene for everyone nearby.")
+addUsage({"/melong"}, "Usage: /melong <action>: same as /me, but seen at yell range.")
+addUsage({"/dolong"}, "Usage: /dolong <text>: same as /do, but heard at yell range.")
+addUsage({"/event"}, "Usage: /event <narration>: storyteller's narration that carries far (admins).")
+addUsage({"/you"}, "Usage: /you <feeling>: a private note of how you're feeling; only you see it.")
+addUsage({"/ooc", "/o"}, "Usage: /ooc <message>  (or /o): out-of-character, heard nearby.")
+addUsage({"/all"}, "Usage: /all <message>: out-of-character, the whole server hears.")
 addUsage({"/tell", "/t"}, "Usage: /tell <name> <message>  (or /t <name> <message>)")
 addUsage({"/faction", "/f"}, "Usage: /faction <message>  (or /f)")
 addUsage({"/safehouse", "/sh"}, "Usage: /safehouse <message>  (or /sh)")
-addUsage({"/roll", "/r"}, "Usage: /roll 2d6  (or /r) -- also d20, 4d10+4. The result lands in OOC.")
+addUsage({"/roll", "/r"}, "Usage: /roll 2d6  (or /r): also d20, 4d10+4. The result lands in OOC.")
 -- /hue normally rides through isMCServerCommand to the server (which knows
 -- the current color and answers bare /hue with it); this line is the local
 -- fallback should that route ever be unavailable.
-addUsage({"/hue"}, "Usage: /hue #RRGGBB or /hue r,g,b (0-255) -- the color your name speaks in; /hue reset for your natural shade.")
-addUsage({"/name"}, "Usage: /name <new name> -- renames your own character (e.g. /name Jane Doe).")
+addUsage({"/hue"}, "Usage: /hue #RRGGBB or /hue r,g,b (0-255): the color your name speaks in; /hue reset for your natural shade.")
+addUsage({"/name"}, "Usage: /name <new name>: renames your own character (e.g. /name Jane Doe).")
 
--- /tazc help: the player-facing command list. Player commands only -- the
+-- /tazc help: the player-facing command list. Player commands only; the
 -- admin surfaces (/lang grant, etc.) stay out of it. Staff
 -- see one extra /event line, appended at print time in handleLocalCommand.
 local TAZC_HELP = {
     "Terror AustraliZ Chat commands:",
-    "  /whisper /low /say /yell <message> -- quiet through loud (or /w /l /s /y)",
-    "  /me <action> -- an action, shown as *Name waves* (or /em, /e)",
-    "  /do <text> -- narrate the scene for everyone nearby",
-    "  /melong /dolong -- same as /me and /do, but heard/seen at yell range",
-    "  /you <feeling> -- a private note of how you're feeling; only you see it",
-    "  /tell <name> <message> -- address someone directly (or /t)",
-    "  /roll 2d6 -- roll dice; the result lands in OOC (or /r)",
-    "  /bio <text> -- the line shown under your name (or /tagline)",
-    "  /name <new name> -- renames your own character",
-    "  /hue #RRGGBB or /hue r,g,b -- the color your name speaks in (/hue reset to undo)",
-    "  /ooc <message> -- out-of-character, heard nearby (or /o)",
-    "  /all <message> -- out-of-character, the whole server hears",
-    "  /lang -- your languages; /lex -- words you've picked up; /comp -- how much you follow",
-    "  /forget -- start your character's languages over",
-    "  /ll -- switch back to your previous language; @<language> at the start of a " ..
+    "  /whisper /low /say /yell <message>: quiet through loud (or /w /l /s /y)",
+    "  /me <action>: an action, shown as *Name waves* (or /em, /e)",
+    "  /do <text>: narrate the scene for everyone nearby",
+    "  /melong /dolong: same as /me and /do, but heard/seen at yell range",
+    "  /you <feeling>: a private note of how you're feeling; only you see it",
+    "  /tell <name> <message>: address someone directly (or /t)",
+    "  /roll 2d6: roll dice; the result lands in OOC (or /r)",
+    "  /bio <text>: the line shown under your name (or /tagline)",
+    "  /name <new name>: renames your own character",
+    "  /hue #RRGGBB or /hue r,g,b: the color your name speaks in (/hue reset to undo)",
+    "  /ooc <message>: out-of-character, heard nearby (or /o)",
+    "  /all <message>: out-of-character, the whole server hears",
+    "  /lang: your languages; /lex: words you've picked up; /comp: how much you follow",
+    "  /forget: start your character's languages over",
+    "  /ll: switch back to your previous language; @<language> at the start of a " ..
         "message speaks just that line in another (e.g. @french bonjour)",
 }
 
@@ -339,13 +339,13 @@ local function handleLocalCommand(text)
         for _, line in ipairs(TAZC_HELP) do
             localSysMsg(line)
         end
-        -- Staff-only extra (cosmetic gate -- the server owns the real one).
+        -- Staff-only extra (cosmetic gate; the server owns the real one).
         local level = localAccessLevel()
         if level and level ~= "none" then
-            localSysMsg("  /event <narration> -- narrate an event, heard at double yell range (admin)")
-            localSysMsg("  /notes view <player> -- see every note anyone has written about them (admin)")
-            localSysMsg("  /notes clear <player> -- wipe their note graph, both directions (admin)")
-            localSysMsg("  /findradio [frequency] -- locate every live radio server-wide, optionally " ..
+            localSysMsg("  /event <narration>: narrate an event, heard at double yell range (admin)")
+            localSysMsg("  /notes view <player>: see every note anyone has written about them (admin)")
+            localSysMsg("  /notes clear <player>: wipe their note graph, both directions (admin)")
+            localSysMsg("  /findradio [frequency]: locate every live radio server-wide, optionally " ..
                 "filtered to one frequency (admin)")
         end
         dbg("handleLocalCommand: printed /tazc help")
@@ -357,7 +357,7 @@ local function handleLocalCommand(text)
     -- instead, since it needs the trailing-space prefix match.
     if cmd == "/findradio" then
         if localAccessLevel() == "none" then
-            localSysMsg("/findradio is a moderation tool -- admins only.")
+            localSysMsg("/findradio is a moderation tool. Admins only.")
         else
             sendClientCommand("TAZC", "AdminFindRadios", {})
         end
@@ -365,7 +365,7 @@ local function handleLocalCommand(text)
         return true
     end
 
-    -- Bare /bio (or /tagline): open your own character sheet -- the familiar old
+    -- Bare /bio (or /tagline): open your own character sheet, the familiar old
     -- verb now opens the fuller editor (tagline + description + your full body).
     -- /bio <text> still quick-sets the tagline (handled in send()).
     if cmd == "/bio" or cmd == "/tagline" then
@@ -375,7 +375,7 @@ local function handleLocalCommand(text)
             if ok and TAZC_CharacterSheet then
                 TAZC_CharacterSheet.open(player)
             else
-                localSysMsg("Usage: /bio <text> -- the line shown under your name.")
+                localSysMsg("Usage: /bio <text>: the line shown under your name.")
             end
         end
         dbg("handleLocalCommand: bare /bio -> character sheet")
@@ -410,7 +410,7 @@ function TAZC_Input.send(text)
         return
     end
 
-    -- Add to command history (commands like /lang included -- see
+    -- Add to command history (commands like /lang included, see
     -- TAZC_InputHistory.lua header; only text that actually reaches send()
     -- counts as "sent")
     inputHistory:add(text)
@@ -439,17 +439,17 @@ function TAZC_Input.send(text)
         return
     end
 
-    -- Special handling for /notes admin view|clear <player> -- a moderation
+    -- Special handling for /notes admin view|clear <player>: a moderation
     -- tool, admin-only. Replaces the old client-triggered NoteClearAbout
     -- (which any client could fire on itself at any time, not just on a
     -- genuine fresh character, letting an established character repeatedly
     -- erase legitimate notes others wrote about it). The server re-checks
-    -- admin status independently -- this local gate is a cosmetic early-out,
+    -- admin status independently; this local gate is a cosmetic early-out,
     -- same posture as /event above.
     if channel == "notes" then
         if localAccessLevel() == "none" then
             dbg("send: /notes blocked locally (no staff access)")
-            localSysMsg("/notes admin is a moderation tool -- admins only.")
+            localSysMsg("/notes admin is a moderation tool. Admins only.")
             return
         end
         local sub, target = message:match("^%s*(%S+)%s+(.-)%s*$")
@@ -464,14 +464,14 @@ function TAZC_Input.send(text)
         return
     end
 
-    -- Special handling for /findradio <frequency> -- admin-only live radio
+    -- Special handling for /findradio <frequency>: admin-only live radio
     -- locator (TAZC_Server.lua's AdminFindRadios). Bare "/findradio" (no
     -- trailing space, so it never reaches here) is handled in
     -- handleLocalCommand above instead.
     if channel == "findradio" then
         if localAccessLevel() == "none" then
             dbg("send: /findradio blocked locally (no staff access)")
-            localSysMsg("/findradio is a moderation tool -- admins only.")
+            localSysMsg("/findradio is a moderation tool. Admins only.")
             return
         end
         local freqText = message:match("^%s*(.-)%s*$")
@@ -481,7 +481,7 @@ function TAZC_Input.send(text)
         end
         local mhz = tonumber(freqText)
         if not mhz then
-            localSysMsg("Usage: /findradio [frequency]  -- e.g. /findradio 101.0  (admin only)")
+            localSysMsg("Usage: /findradio [frequency], e.g. /findradio 101.0  (admin only)")
             return
         end
         sendClientCommand("TAZC", "AdminFindRadios", { frequency = math.floor(mhz * 1000 + 0.5) })
@@ -513,21 +513,21 @@ function TAZC_Input.send(text)
         else
             -- Invalid notation - show local usage instead of eating the input
             dbg("send: invalid dice notation '%s'", message)
-            localSysMsg("Couldn't read that roll -- try /roll 2d6 or /roll d20+3.", {255, 100, 100})
+            localSysMsg("Couldn't read that roll. Try /roll 2d6 or /roll d20+3.", {255, 100, 100})
         end
         return
     end
     
     -- Special handling for /event (admin narration, v8.16.2). The access
-    -- check here is UX only -- it spares non-admins a round-trip and
+    -- check here is UX only: it spares non-admins a round-trip and
     -- answers them kindly; the authoritative gate lives in TAZC_Server's
     -- processMessage. Fail-open: when the level can't be read (nil), send
-    -- anyway and let the server decide. Sent with no radio emitters --
+    -- anyway and let the server decide. Sent with no radio emitters:
     -- narration is storytelling, not sound, so no hot mic picks it up.
     if channel == "event" then
         if localAccessLevel() == "none" then
             dbg("send: /event blocked locally (no staff access)")
-            localSysMsg("The event voice belongs to the server's storytellers -- /event is for admins.")
+            localSysMsg("The event voice belongs to the server's storytellers. /event is for admins.")
             return
         end
         sendClientCommand("TAZC", "ChatMessage", {
@@ -617,7 +617,7 @@ end
 
     Safe to call repeatedly and before the box exists (guarded -> no-ops). Read
     live from TAZC_Config so it reflects whatever value is current, which is why
-    TAZC_Client re-calls it after the OnConnected sandbox sync -- the box is
+    TAZC_Client re-calls it after the OnConnected sandbox sync; the box is
     hooked before the server's configured value arrives in MP.
 ]]
 function TAZC_Input.applyChatBoxMaxLength()
@@ -640,13 +640,13 @@ local function hookISChat()
     local original_textEntry_onCommandEntered = nil
     local original_ISChat_onCommandEntered = nil
 
-    -- Server-side intercepted commands that aren't channel prefixes -- they
+    -- Server-side intercepted commands that aren't channel prefixes: they
     -- start with `/` but parsePrefix doesn't know them (it's channels only),
     -- and vanilla doesn't know them either. TAZC_Server.processMessage handles
     -- them server-side after they arrive as a normal ChatMessage. Without
     -- this check the conditional in interceptCommand drops them to vanilla,
     -- vanilla silently discards them, and the server never sees the input.
-    -- Single-sourced from TAZC_Core.SERVER_SLASH_COMMANDS -- see that
+    -- Single-sourced from TAZC_Core.SERVER_SLASH_COMMANDS; see that
     -- constant's own comment; TAZC_Server's SLASH_HANDLERS keys are built
     -- from the exact same array, so the two can't hand-drift apart.
     local function isMCServerCommand(text)
@@ -755,7 +755,7 @@ local function hookISChat()
     -- ========================================
     if ISChat.instance.textEntry then
         -- Raise the vanilla chat box past its native ~250 ceiling. See
-        -- TAZC_Input.applyChatBoxMaxLength -- re-applied after the sandbox sync
+        -- TAZC_Input.applyChatBoxMaxLength, re-applied after the sandbox sync
         -- (TAZC_Client OnConnected), since this hook runs before that lands.
         TAZC_Input.applyChatBoxMaxLength()
 
@@ -811,13 +811,13 @@ local function hookISChat()
         -- onOtherKey for Ctrl-A select-all.
         --
         -- CORRECTED 2026-07-08 (live-test bug): a focused ISTextEntryBox has
-        -- NO "onKeyStart" callback in this engine at all -- that name only
+        -- NO "onKeyStart" callback in this engine at all; that name only
         -- exists as the global Events.OnKeyStartPressed event (see
         -- ISUIHandler.lua/ISVehicleMenu.lua/ISWorldMap.lua's
         -- onKeyStartPressed handlers in vanilla), never as a per-widget
         -- method any Java code invokes. The previous hook here
         -- (`textEntry.onKeyStart = function(self, key) ... end`, shipped
-        -- since 0.7.9.4) set a table field nothing ever called -- silently
+        -- since 0.7.9.4) set a table field nothing ever called, silently
         -- dead from day one, which is exactly why it never threw and never
         -- worked: Up/Down, Ctrl-A, and the Escape-reset branch it carried
         -- all lived inside a function the engine never invokes.
@@ -825,25 +825,25 @@ local function hookISChat()
         -- The real seam: vanilla's OWN ISChat (Chat/ISChat.lua) wires its
         -- built-in chat-log recall through two dedicated per-instance
         -- callbacks Java calls directly on a focused textEntry --
-        -- `onPressUp` (Up arrow) and `onPressDown` (Down arrow) -- see
+        -- `onPressUp` (Up arrow) and `onPressDown` (Down arrow); see
         -- ISChat:initialise() (`self.textEntry.onPressUp = ISChat.onPressUp`
         -- etc.) and ISChat:onPressUp/onPressDown's own log-cycling body.
         -- Left/Right/Home/caret movement stay purely native (no Lua hook
         -- either side ever sees them). Escape already works today via the
         -- separate, real ISChat.instance.onKeyPress override below (a
-        -- genuine, widely-used per-window seam -- see e.g.
+        -- genuine, widely-used per-window seam; see e.g.
         -- ISVehicleSeatUI:onKeyPress, TileGeometryEditor:onKeyPress in
         -- vanilla), which already calls inputHistory:reset(); the dead
         -- onKeyStart Escape branch was redundant even before it was inert.
         -- ========================================
 
-        -- REPLACED, not chained -- deliberately. The originals here are
+        -- REPLACED, not chained, deliberately. The originals here are
         -- vanilla's own ISChat.onPressUp/onPressDown, which cycle
-        -- chatText.log -- a log only ISChat:logChatCommand populates, and
+        -- chatText.log (a log only ISChat:logChatCommand populates), and
         -- MC's interceptCommand returns before vanilla's onCommandEntered
         -- can ever reach it, so under Terror AustraliZ Chat that log is permanently
         -- empty. Against an empty log the vanilla originals aren't neutral:
-        -- onPressDown's else-branch calls setText("") -- so falling through
+        -- onPressDown's else-branch calls setText(""), so falling through
         -- on "not browsing" would WIPE an in-progress draft on a stray Down
         -- press. onPressUp's empty-log path happens to no-op, but both are
         -- replaced outright for the same reason: MC owns recall on this box,
@@ -865,12 +865,12 @@ local function hookISChat()
         end
         dbg("hookISChat: hooked textEntry.onPressUp/onPressDown for command history")
 
-        -- CTRL-A - select all input text (real widget selection --
+        -- CTRL-A: select all input text (real widget selection:
         -- selectAll() -> javaObject:selectAll(), the same call ISComboBox's
         -- editor and the debug teleport UI already use). Wired over
         -- onOtherKey, the one per-textEntry key seam vanilla's own ISChat
         -- demonstrably uses live today (ISChat.onOtherKey checks
-        -- Keyboard.KEY_ESCAPE the same way) -- chained so that existing
+        -- Keyboard.KEY_ESCAPE the same way), chained so that existing
         -- Escape-unfocus behavior survives underneath. isCtrlKeyDown() is
         -- the same vanilla engine global ISInventoryPane uses for its own
         -- Ctrl-A select-all. GLFW_KEY_A = 65.
@@ -950,14 +950,14 @@ local function hookISChat()
     -- options.
     --
     -- BUGFIX: this used to patch ISChat.instance.gearButton.onclick
-    -- directly, same pattern as unfocus/onKeyPress above -- but unlike
+    -- directly, same pattern as unfocus/onKeyPress above; but unlike
     -- those two, gearButton.onclick doesn't stay patched: vanilla's own
     -- ISChat:prerender() runs every single frame and unconditionally does
     -- `self.gearButton.onclick = self.onGearButtonClick`, clobbering
     -- whatever the button's onclick was set to back to vanilla's class
     -- method within a frame. The shortcut was silently never reachable.
     -- Overriding the ISChat:onGearButtonClick() METHOD on the instance
-    -- instead survives that reassignment -- prerender re-reads
+    -- instead survives that reassignment: prerender re-reads
     -- self.onGearButtonClick every frame, and an instance-level field
     -- shadows the class method, so it keeps picking up this override.
     -- getPlayerContextMenu(0) (NOT ISContextMenu.get, which clears the
@@ -1068,7 +1068,7 @@ local function OnKeyPressed(key)
         return
     end
     
-    -- Q-Shout: diagnostic tripwire only -- confirms the keybind fired while
+    -- Q-Shout: diagnostic tripwire only; confirms the keybind fired while
     -- chat was unfocused. This branch doesn't consume the key or suppress
     -- anything; the real suppression is TAZC_Client's hookWorldMessage
     -- (its ISWorldMessage.addMessage override intercepts the resulting

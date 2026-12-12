@@ -1,9 +1,9 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Cultural Fluency Engine (v8.6)
+    Terror AustraliZ Chat: Cultural Fluency Engine (v8.6)
 
     Detection AND render integration for palette `cultural` blocks: the gated
-    tier of the fluency model -- phrases natives use that non-natives can SEE
+    tier of the fluency model, phrases natives use that non-natives can SEE
     but never REACH through acquisition alone. TAZC_Lang.renderWithLangs wires
     all four stages: detect() finds regions; substituteForNative() swaps them
     in for native listeners; protectRegions() sentinel-protects them from
@@ -11,7 +11,7 @@
     chunks carrying the original English.
 
     Schema is open-ended (see palette files); `tags` is declared and present
-    in every shipped palette's cultural entries but not yet read here --
+    in every shipped palette's cultural entries but not yet read here;
     reserved for context-aware filtering (register/region/era) in a future cut.
 
     Author: Kialae (Mongoose Server). License: MIT.
@@ -30,7 +30,7 @@ local TAZC_Cultural = {}
 TAZC_Cultural.SENTINEL_PREFIX = "MCCULTURAL"
 
 -- ============================================================================
--- DETECTION -- case-insensitive, word-boundary substring match of each
+-- DETECTION: case-insensitive, word-boundary substring match of each
 -- palette.cultural entry's `en` field against the message ("Please" inside
 -- "pleased" is rejected). Overlap resolution is greedy leftmost-longest: same
 -- start position -> longer match wins; different start positions -> leftmost
@@ -45,7 +45,7 @@ TAZC_Cultural.SENTINEL_PREFIX = "MCCULTURAL"
 
 -- Word-boundary probe: the byte just outside a match must be absent or
 -- non-alphanumeric. ASCII checked directly (Kahlua-safe); bytes >= 128
--- (accented letters, either VM) count as word chars -- errs toward NOT matching.
+-- (accented letters, either VM) count as word chars; errs toward NOT matching.
 local function isWordByte(b)
     if not b then return false end
     if b >= 48 and b <= 57 then return true end     -- 0-9
@@ -91,7 +91,7 @@ function TAZC_Cultural.detect(message, palette)
 
     if #candidates == 0 then return {} end
 
-    -- Pass 2: greedy leftmost-longest dedupe -- sort by start ascending
+    -- Pass 2: greedy leftmost-longest dedupe: sort by start ascending
     -- (longest finish wins ties), then reject any candidate whose start
     -- lies inside the previously-accepted region.
     table.sort(candidates, function(a, b)
@@ -113,7 +113,7 @@ function TAZC_Cultural.detect(message, palette)
 end
 
 -- ============================================================================
--- SUBSTITUTION (native receiver path) -- replaces each cultural region's
+-- SUBSTITUTION (native receiver path): replaces each cultural region's
 -- English with the L2 phrase. Returns clean text; natives don't need
 -- chunk-level rendering for cultural content.
 -- ============================================================================
@@ -140,14 +140,14 @@ function TAZC_Cultural.substituteForNative(message, regions)
 end
 
 -- ============================================================================
--- SENTINEL PROTECTION (non-native receiver path, pre-pipeline) -- replaces
+-- SENTINEL PROTECTION (non-native receiver path, pre-pipeline): replaces
 -- each region with a unique alphanumeric sentinel ("MCCULTURAL%d" default)
 -- that passes through TAZC_Sanitize, babble (via bleedThrough), and
 -- applyL1Reinforcement's word-segmentation untouched.
 --
 -- blocks[sentinel] = { original = <string>, entry = <table>, start = <int>,
 --   finish = <int> } (original byte positions). order is position-ordered
--- for API parity with TAZC_Sanitize -- not required for restore (sentinels
+-- for API parity with TAZC_Sanitize; not required for restore (sentinels
 -- never nest).
 -- ============================================================================
 
@@ -188,7 +188,7 @@ function TAZC_Cultural.protectRegions(message, regions, opts)
 end
 
 -- ============================================================================
--- RESTORE -- CHUNK PATH -- walks a chunks array (applyL1Reinforcement output,
+-- RESTORE, CHUNK PATH: walks a chunks array (applyL1Reinforcement output,
 -- or a trivial single-chunk wrap of a flat string). Each chunk containing
 -- sentinels splits into pre-text (original colour/alpha) / sentinel (new
 -- INHERITED_GREY chunk, configurable via opts.color/alpha, carrying the

@@ -6,7 +6,7 @@ local french = {
     name   = "French",
     family = "romance",
 
-    -- Tuning dials -- adjust to refine French's rhythm without engine edits.
+    -- Tuning dials. Adjust to refine French's rhythm without engine edits.
     -- See TAZC_Babble.lua header for the full schema. All fields optional;
     -- omitted values fall back to engine defaults.
     tuning = {
@@ -49,9 +49,9 @@ local french = {
 
     -- Hesitation fillers (see TAZC_Palette_Turkish for schema docs).
     fillers = {
-        "euh",           -- "uh/um" -- the universal French filler
+        "euh",           -- "uh/um": the universal French filler
         "enfin",         -- "well / anyway / I mean"
-        "bref",          -- "in short" -- trailing-off filler
+        "bref",          -- "in short": trailing-off filler
     },
 
     -- Signature set: distinctive phonological elements. Per-utterance featuring picks
@@ -69,10 +69,10 @@ local french = {
     -- Mishearing rules (babble-resolve). How French's distinctive features
     -- flatten in a generic non-native ear; consumed by TAZC_Babble.resolveWord
     -- for the "misheard" resolution state. Ordered {from, to}; whole-cluster
-    -- rules run before single-letter ones. DRAFT -- for review (nasal coverage
+    -- rules run before single-letter ones. DRAFT: for review (nasal coverage
     -- is partial: -ain/-oin and bare oi/oe are left feature-less for now).
     -- (The design doc this once cited, docs/BABBLE_RESOLVE.md, was lost with
-    -- an ephemeral workspace and never recovered -- see docs/ARCHITECTURE.md.)
+    -- an ephemeral workspace and never recovered. See docs/ARCHITECTURE.md.)
     mishearing = {
         { "eau", "o" }, { "au", "o" }, { "ou", "u" }, { "eu", "e" },   -- vowel digraphs (eau before au)
         { "on", "o" }, { "an", "a" }, { "en", "a" },                   -- nasals denasalised
@@ -101,7 +101,7 @@ local french = {
     -- of the universal concept CONCEPT_ID is the given form."
     --
     -- The forms are sourced from data/forms.tsv (the french column) via
-    -- devtools/generate_palette_forms.py -- the same data-source pattern as
+    -- devtools/generate_palette_forms.py. The same data-source pattern as
     -- TAZC_Concepts. Edit the TSV, then regenerate + escape (see the
     -- TAZC_PaletteFormsData.lua header). Coverage today is Tier 1 (213 concepts);
     -- Tier 2 forms are pending lexicalisation.
@@ -109,23 +109,22 @@ local french = {
     -- Translation choices: standard modern French. Verbs use infinitive
     -- forms; adjectives use masculine singular base; nouns use singular
     -- base form. Where the universal concept has no clean French single-
-    -- word equivalent (e.g. THIRSTY -- French uses periphrasis "avoir
+    -- word equivalent (e.g. THIRSTY: French uses periphrasis "avoir
     -- soif"), the closest natural adjective is used (assoiffé) rather
     -- than leaving it English-out.
     --
     -- Disambiguation choices worth knowing:
-    --   STAND = lever, LIFT = soulever  -- the bare "lever" carries the
-    --                                      rise/stand sense; "soulever"
-    --                                      is the dedicated raise/lift
-    --   SMELL = sentir, FEEL = ressentir -- French sentir doubles as
-    --                                      both senses; ressentir
-    --                                      reserves emotion
-    --   FRONT = devant, BEFORE = avant  -- French avant is spatial+
-    --                                      temporal; devant is spatial-
-    --                                      only, leaving avant for time
-    --   DARK = obscurité, BLACK = noir  -- absence-of-light vs colour
-    --   SIBLING = frère                 -- French has no neutral term;
-    --                                      masculine default
+    --   STAND = lever, LIFT = soulever: the bare "lever" carries the
+    --                                     rise/stand sense; "soulever"
+    --                                     is the dedicated raise/lift
+    --   SMELL = sentir, FEEL = ressentir: French sentir doubles as
+    --                                     both senses; ressentir
+    --                                     reserves emotion
+    --   FRONT = devant, BEFORE = avant: French avant is spatial+
+    --                                    temporal; devant is spatial-
+    --                                    only, leaving avant for time
+    --   DARK = obscurité, BLACK = noir: absence-of-light vs colour
+    --   SIBLING = frère: French has no neutral term, masculine default
     lex = require("TAZC_PaletteFormsData").french,
 
     -- Zipf frequency order: rank-1 = most common in the language at large.
@@ -136,10 +135,10 @@ local french = {
     -- Entries are a subset of lex L2 forms. Forms outside the lex have
     -- no rank-lookup effect (production resolves through the concept
     -- tree, so orphan zipf entries never see queries). The order is
-    -- corpus-grounded (wordfreq) and survival-first -- see the GENERATED
+    -- corpus-grounded (wordfreq) and survival-first. See the GENERATED
     -- header below; regenerate via devtools rather than hand-editing.
     zipf = {
-        -- GENERATED by devtools/generate_rankings.py -- do NOT hand-edit.
+        -- GENERATED by devtools/generate_rankings.py. Do NOT hand-edit.
         -- Order: frozen 8.16.1 baseline + frequency-anchored insertions
         -- (see generator docstring). Regenerate after editing forms.tsv.
         -- Rank 1-10
@@ -268,15 +267,15 @@ local french = {
     -- gated tier in the fluency model.
     -- 
     -- For native listeners: the speaker's English literal gets substituted
-    -- with the L2 cultural phrase (clean render -- natives don't need help).
+    -- with the L2 cultural phrase (clean render: natives don't need help).
     -- For non-native listeners: the L1 literal is preserved but marked as
-    -- inherited (INHERITED_GREY at alpha 0.65) -- they see the meaning, miss
+    -- inherited (INHERITED_GREY at alpha 0.65): they see the meaning, miss
     -- the register, can RP awareness of the cultural gap.
-    -- 
+    --
     -- Schema (extensible):
-    --   en           required -- the English form to detect in speaker input
-    --   l2           required -- the L2 cultural phrase to substitute for natives
-    --   tags         optional -- register/region/era markers (declared, not yet
+    --   en           required: the English form to detect in speaker input
+    --   l2           required: the L2 cultural phrase to substitute for natives
+    --   tags         optional: register/region/era markers (declared, not yet
     --                consumed; reserved for context-aware filtering in v8.7+)
     -- 
     -- Future fields the cultural pipeline will honour without schema change:
@@ -288,7 +287,7 @@ local french = {
     -- 
     -- Authoring rule: keep phrases specific enough that they don't false-
     -- trigger on common substrings. "going to" as a phrase substitutes on
-    -- every "I'm going to..." -- bad. Five-plus words is a safer floor.
+    -- every "I'm going to...": bad. Five-plus words is a safer floor.
     -- ========================================================================
     cultural = {
         { en = "It's all going to work out perfectly",
@@ -313,7 +312,7 @@ local french = {
 }
 
 -- Self-register with the language system. Adding/removing this line is the
--- only integration touchpoint -- TAZC_Lang doesn't need to know we exist.
+-- only integration touchpoint. TAZC_Lang doesn't need to know we exist.
 require("TAZC_LangRegistry").register("french", french)
 
 return french

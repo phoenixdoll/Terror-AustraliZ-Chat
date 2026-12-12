@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Acquisition Module (v8.16.2)
+    Terror AustraliZ Chat. Acquisition Module (v8.16.2)
 
     Per-username x per-source-language x per-token exposure tables, plus the
     pure comprehension formula mapping exposure into the partial-clarity render
@@ -14,12 +14,12 @@
 
     WHAT THIS DOES NOT OWN: dictionary substitution (TAZC_Lang's render path
     calls recordExposureBatch with the heard L2 tokens); the AUTHORITATIVE
-    teaching detection and instant-grant gate -- template matching (translation
+    teaching detection and instant-grant gate. Template matching (translation
     pairs, TPR) lives in TAZC_Teaching.lua, dispatch/delivery in TAZC_Lang.lua;
     this module only supplies recordTeaching as the write target once that
     gate fires. It DOES own teachingContextBoosts (TEACHING DETECTION,
-    below): a soft, one-shot salience heuristic -- repetition (>=2x in one
-    message) and co-occurrence with an already-acquired token -- that nudges
+    below): a soft, one-shot salience heuristic. Repetition (>=2x in one
+    message) and co-occurrence with an already-acquired token, that nudges
     ordinary exposure weight, no gate, no instant grant; easy to conflate
     with the authoritative path above but structurally distinct from it;
     /lex and /comp wire-up (TAZC_Lang dispatches those).
@@ -33,18 +33,18 @@
          connection-bonus lookups, below); reads palette.lex/palette.family
          as read-only data via TAZC_LangRegistry.getPalette. Never imports
          TAZC_Babble (the phonetic engine) or anything that itself calls
-         sendServerCommand/reads SandboxVars (invariant 3a) -- the boundary
+         sendServerCommand/reads SandboxVars (invariant 3a). The boundary
          is "no engine coupling, no side-effect coupling," not "no palette
          data."
       3a. Engine purity (docs/ARCHITECTURE.md): never reads Events,
           sendServerCommand, or SandboxVars, and never registers against
-          Events. Every side effect is injected -- setExposureTraceSink /
+          Events. Every side effect is injected. SetExposureTraceSink /
           setLapseNoticeSink for outbound notifications, setProfile / setSpeed
           for server-pinned tuning, and onServerStarted / onEveryOneMinute
           (LIFECYCLE EVENTS, below) as named functions the composition root
           (TAZC_Server.lua) registers on its own Events. This module supplies
           behavior; it never decides when that behavior runs.
-      4. Procedural-babble tokens are NEVER tracked -- only lex tokens
+      4. Procedural-babble tokens are NEVER tracked, only lex tokens
          (resolving to a concept the speaker's palette lexicalizes) enter the
          exposure table, bounding per-user table size.
       5. contextBoost is multiplicative, capped at 2.0, so stacked teaching
@@ -57,18 +57,18 @@
               [username] = {
                   [sourceLang] = {
                       firstExposure   = <unix seconds>,
-                      totalTokensHeard = <integer>,  -- aggregate, for /comp
+                      totalTokensHeard = <integer>,  aggregate, for /comp
                       tokensHeard = {
                           [tokenLower] = {
-                              count        = <number>,  -- weighted exposure beats
+                              count        = <number>,  weighted exposure beats
                               lastHeard    = <unix seconds>,
                               contextBoost = <number, default 1.0, capped 2.0>,
                               acquired     = <bool, true once crossing fires>,
-                              produced     = <number>,         -- v8.7 productive axis
-                              lastProduced = <unix secs|nil>,  -- v8.9 productive decay clock
-                              producedAttempts = <integer>,    -- v8.9 fractional credit
-                              stability    = <integer>,        -- v8.9 spaced-retrieval durability
-                              -- v8.16.1 "Voices" (nil-tolerant on legacy records --
+                              produced     = <number>,         v8.7 productive axis
+                              lastProduced = <unix secs|nil>,  v8.9 productive decay clock
+                              producedAttempts = <integer>,    v8.9 fractional credit
+                              stability    = <integer>,        v8.9 spaced-retrieval durability
+                              -- v8.16.1 "Voices" (nil-tolerant on legacy records;
                               -- absent means voices=1, firstVoice unknown, window cold):
                               voices       = <array of distinct speaker usernames, capped
                                               at VOICES_TRACK_CAP; append-only>,
@@ -85,7 +85,7 @@
           },
       }
 
-    PUBLIC API -- ~51 functions, grouped by the file's section banners (full
+    PUBLIC API. ~51 functions, grouped by the file's section banners (full
     signatures/behavior live in each section's own comments):
       Recording: recordExposureBatch(username, sourceLang, tokenEntries,
         contextBoostMap, addressed, speakerUsername) -> tokensCrossed, meta --
@@ -106,12 +106,12 @@
       Connection (v8.9 cross-language/cross-token bonuses):
         familyClosenessPrior/ForLang, accentTintPrior/ForLang, familyBonus,
         lexicalSetBonus, dynamicContextBoost. (The count-driven pure formulas
-        behind these -- familyBonusFromCount, lexicalSetBonusFromCount,
-        voicesBonusFromCount, saturationFactor -- and the per-exposure
-        weighting helpers -- registerWeightForToken, addressednessWeight,
-        voicesCountOf -- are module-internal locals, not public API.)
+        behind these. FamilyBonusFromCount, lexicalSetBonusFromCount,
+        voicesBonusFromCount, saturationFactor, and the per-exposure
+        weighting helpers. RegisterWeightForToken, addressednessWeight,
+        voicesCountOf. Are module-internal locals, not public API.)
       Server-injected configuration (invariant 3a): setProfile/activeProfile,
-        setSpeed, setExposureTraceSink, setLapseNoticeSink -- TAZC_Server.lua
+        setSpeed, setExposureTraceSink, setLapseNoticeSink. TAZC_Server.lua
         and TAZC_Lang.lua are the only legitimate callers.
       Lifecycle hooks (exported, not self-registered; invariant 3a):
         onServerStarted, onEveryOneMinute.
@@ -135,7 +135,7 @@ local TAZC_Acquisition = {}
 local dbg = TAZC_Core.debugger("LANG_ACQ")
 
 -- ============================================================================
--- TUNING CONSTANTS -- each carries its own calibration rationale below. The
+-- TUNING CONSTANTS. Each carries its own calibration rationale below. The
 -- design doc these were once checked against, docs/LANGUAGE_LEARNING_PHILOSOPHY.md,
 -- was lost with an ephemeral workspace (see docs/ARCHITECTURE.md). Module
 -- constants for now; sandbox-option exposure (read from SandboxVars, fall
@@ -143,11 +143,11 @@ local dbg = TAZC_Core.debugger("LANG_ACQ")
 -- ============================================================================
 
 -- Per-token comprehension cap: a listener with /lang english never exceeds
--- this even with maximum exposure to French -- they must commit (/lang french)
+-- this even with maximum exposure to French. They must commit (/lang french)
 -- for full clarity.
 local COMPREHENSION_CAP = 0.70
 
--- Crossing point for the "new word came through clear" whisper -- once a
+-- Crossing point for the "new word came through clear" whisper. Once a
 -- token's deterministic comprehensionProb crosses this, acquired=true fires.
 -- Lower = more generous feedback events; higher = rarer and more meaningful.
 local ACQUISITION_THRESHOLD = 0.50
@@ -158,20 +158,20 @@ local ACQUISITION_THRESHOLD = 0.50
 -- stays pure babble until crossing 0.10, dramatising the friction without
 -- gating. CLEAN pins to the acquisition threshold (clarifies exactly as the
 -- gloss takes over). Consumed by TAZC_Babble.resolveWord; design doc
--- docs/BABBLE_RESOLVE.md was lost -- see docs/ARCHITECTURE.md.
+-- docs/BABBLE_RESOLVE.md was lost, see docs/ARCHITECTURE.md.
 local RESOLVE_FLOOR_PROB = 0.10
 local RESOLVE_CLEAN_PROB = 0.50
 
 -- Decayed-clarity floor (v8.16.2): an ACQUIRED word decaying back below the
 -- crossing level degrades smoothly toward this floor instead of staying
--- perfectly clear until it vanishes (the old cliff) -- tokenState maps raw
+-- perfectly clear until it vanishes (the old cliff). TokenState maps raw
 -- comprehensionProb onto [floor..1.0]. Never worse than a not-yet-acquired
 -- word at the same count (which gets no gloss at all).
 local DECAYED_CLARITY_FLOOR = 0.85
 
 -- Familiarity threshold: once raw exposure count reaches this (post-
 -- acquisition), the render shifts from "fresh" (warm honey-gold, full alpha)
--- to "familiar" (soft-purple aside, reduced alpha) -- the word settling into
+-- to "familiar" (soft-purple aside, reduced alpha). The word settling into
 -- working vocabulary. Raise to keep words in the reward state longer.
 local FAMILIAR_COUNT = 20
 
@@ -184,7 +184,7 @@ local MAX_CONTEXT_BOOST     = 2.0
 -- Misacquisition (v8.16.1): a newly-acquired word has a chance to associate
 -- with a wrong meaning from the same semantic neighborhood, shown in /lex
 -- and the render bracket until corrected by exposure (familiar-count) or
--- teaching -- colors earned words, never denies them. Common words (low rank)
+-- teaching. Colors earned words, never denies them. Common words (low rank)
 -- are too well-contextualized to misacquire; 0.0 = off for a band, and the
 -- whole mechanic is a no-op when every value is 0.
 local MISACQUIRE_CHANCE = {
@@ -193,7 +193,7 @@ local MISACQUIRE_CHANCE = {
     { 9999, 0.25 }, -- rank 51+: 25% chance
 }
 
--- Teaching detection -- graded acceleration from soft signals (knob at zero).
+-- Teaching detection. Graded acceleration from soft signals (knob at zero).
 -- teachingContextBoosts emits a one-shot contextBoostMap from these per-signal
 -- multipliers; 1.0 = neutral = off, so the detector early-outs to a true no-op.
 local REPETITION_BOOST   = 1.5  -- speaker repeats an L2 token (>=2x) in one message
@@ -215,7 +215,7 @@ local OVERHEARD_EXPOSURE_WEIGHT = 0.6
 -- comprehend). 0.0 disables the mechanic.
 local COMPREHENSIBLE_INPUT_BONUS = 0.5
 
--- v8.16.1 "Voices" -- saturation: massed same-token exposure inside a short
+-- v8.16.1 "Voices". Saturation: massed same-token exposure inside a short
 -- rolling window earns diminishing increments (first beat full weight, beat N
 -- worth 1/(1 + SATURATION_K*(N-1))). Spaced exposure builds durability instead
 -- (the stability bump in recordExposureBatch); this is the acquisition-side
@@ -237,10 +237,10 @@ local REGISTER_WEIGHT = {
 }
 
 -- Receptive exposure curve: saturating exponential, FRONT-LOADED (biggest
--- gains in the first few exposures, diminishing after -- the negatively-
+-- gains in the first few exposures, diminishing after. The negatively-
 -- accelerated L2 acquisition learning curve; derivation doc
 -- docs/LANGUAGE_ACQUISITION.md was lost, see docs/ARCHITECTURE.md). The
--- tunable knob is EXPOSURE_ACQUIRE_COUNT -- effective exposures an off-list
+-- tunable knob is EXPOSURE_ACQUIRE_COUNT. Effective exposures an off-list
 -- word needs to cross ACQUISITION_THRESHOLD; rate k derives from it so curve,
 -- cap, and threshold stay self-consistent under tuning.
 local EXPOSURE_ACQUIRE_COUNT = 9
@@ -277,7 +277,7 @@ local function effectiveTokenCap(sourceLang)
 end
 
 -- Zipf base-probability by rank in palette.zipf, as data: { maxRank, prob },
--- ascending -- first band whose maxRank >= rank wins; off-list gets 0 (acquired
+-- ascending. First band whose maxRank >= rank wins; off-list gets 0 (acquired
 -- only via exposure-driven sigmoid). Data rather than branches so bands stay
 -- inspectable and tunable in one place.
 local ZIPF_BASE_PROB = {
@@ -292,13 +292,13 @@ local function zipfBaseProb(rank)
 end
 
 -- ============================================================================
--- FAMILY CLOSENESS PRIOR -- static cross-family head-start (knob at zero)
+-- FAMILY CLOSENESS PRIOR. Static cross-family head-start (knob at zero)
 -- ============================================================================
 -- A listener understands a little of a language before any exposure when it's
--- close to their L1 family -- an English ear catches more of a Romance word
+-- close to their L1 family. An English ear catches more of a Romance word
 -- than a Turkic one from word one. Static head-start into the comprehension
 -- prior, keyed by (listener-L1-family x heard palette family); distinct from
--- the dynamic family BONUS (count-driven, needs prior acquisition -- this
+-- the dynamic family BONUS (count-driven, needs prior acquisition. This
 -- exists at count 0).
 --
 -- Values (8.16.0/8.16.1): English->Romance highest (French/Latin vocabulary
@@ -334,7 +334,7 @@ function TAZC_Acquisition.familyClosenessForLang(sourceLang)
 end
 
 -- ============================================================================
--- ACCENT TINT -- per-listener phonetic colour into the babble seed (knob at zero)
+-- ACCENT TINT, per-listener phonetic colour into the babble seed (knob at zero)
 -- ============================================================================
 -- The same word babbles in the listener's native phonetic colour: a Slavic-L1
 -- ear and an English-L1 ear hear a French word shaped differently. Keyed by
@@ -345,7 +345,7 @@ end
 --
 -- All phases are placeholder 0.0 (8.16.0) -> seed unchanged -> no-op. With a
 -- single L1 (all players English) the tint stays imperceptible even when
--- tuned -- it only colours anything once listeners have different L1s. The
+-- tuned. It only colours anything once listeners have different L1s. The
 -- hook is here for that future.
 local ACCENT_TINT = {
     english = { romance = 0.0, slavic = 0.0, turkic = 0.0 },
@@ -370,12 +370,12 @@ end
 
 -- Exposure curve: effective exposure (count * contextBoost) -> comprehension
 -- contribution. Saturating exponential, FRONT-LOADED (biggest gains in the
--- first few exposures; matches the L2 acquisition literature -- derivation doc
+-- first few exposures; matches the L2 acquisition literature. Derivation doc
 -- docs/LANGUAGE_ACQUISITION.md is lost, see docs/ARCHITECTURE.md). Shape:
 --   0 exposures: 0.00 | ~1: ~0.09 (a trace) | ~5: ~0.35
 --   ~9: ~0.50 (acquisition threshold) | ~20: ~0.66 | asymptote: 0.70 (CAP)
--- exposureProb = CAP * (1 - exp(-k * effective)); k derives so an off-list
--- word crosses the threshold at EXPOSURE_ACQUIRE_COUNT -- same headroom-filling
+-- exposureProb = CAP * (1. Exp(-k * effective)); k derives so an off-list
+-- word crosses the threshold at EXPOSURE_ACQUIRE_COUNT, same headroom-filling
 -- idea the prior uses, applied to the exposure axis.
 local function exposureProb(effective)
     if not effective or effective <= 0 then return 0.0 end
@@ -391,7 +391,7 @@ function TAZC_Acquisition.comprehensionProb(count, contextBoost, zipfRank, famil
     -- exposure*(1-prior). familyCloseness lifts the baseline and defaults to 0
     -- (unaffected without family context). COMPREHENSION_CAP clamp stays a
     -- safety belt, not the limiter. (docs/LANGUAGE_ACQUISITION.md, the lost
-    -- original derivation -- see docs/ARCHITECTURE.md.)
+    -- original derivation, see docs/ARCHITECTURE.md.)
     local prior = zipfBaseProb(zipfRank) + (familyCloseness or 0.0)
     if prior < 0 then prior = 0 end
     if prior > COMPREHENSION_CAP then prior = COMPREHENSION_CAP end
@@ -469,28 +469,28 @@ end
 TAZC_Acquisition.effectiveTokenCap = effectiveTokenCap
 
 -- ============================================================================
--- PRODUCTIVE CURVE (v8.8 -- "Practice")
+-- PRODUCTIVE CURVE (v8.8. "Practice")
 --
 -- Production lags reception: substitution in applyProductionPass rolls
 -- against a probability derived from `produced` count (mirroring the
 -- receptive formula, slower trajectory) rather than a binary `acquired` check.
 --
 -- DESIGN INTENT: real fluency has production trailing reception, sometimes by
--- a lot -- a learner who understands "eau" when heard may blank saying it.
+-- a lot. A learner who understands "eau" when heard may blank saying it.
 -- Modeled as ambient experience: the speaker types English, the engine rolls
 -- per-word against the productive probability, and on failure the L1 passes
--- through as plain text -- the listener hears the wrong word said. Success
+-- through as plain text. The listener hears the wrong word said. Success
 -- increments `produced`, raising future probability; failures don't decrement
 -- (decay is v8.9). Same immersion-interface lineage as v8.7: no notification
 -- fires: the plain L1 IS the blank, felt in what came out.
 --
 -- ROLL-PER-WORD: one roll per unique L2 token per utterance, deterministic on
--- (speaker, message, timestamp, l2Lower) -- repeats of the same word in one
+-- (speaker, message, timestamp, l2Lower). Repeats of the same word in one
 -- message share the result. Roll cache lives in TAZC_Lang's applyProductionPass;
 -- recordProduction fires once per word per message (caller-managed).
 -- ============================================================================
 
--- Production probability cap, higher than COMPREHENSION_CAP (0.70) -- a
+-- Production probability cap, higher than COMPREHENSION_CAP (0.70). A
 -- well-practised word should reach near-fluent production, but never 100%
 -- (real learners still occasionally fumble highly-practised vocabulary).
 local PRODUCTION_CAP = 0.95
@@ -518,7 +518,7 @@ end
 -- applies (common words are easier to produce, same as to comprehend).
 -- Without PRODUCTION_FLOOR, a freshly-acquired rare word (rank > 250,
 -- zipfBaseProb=0, produced=0, exposureProb=0) would have prob=0 and never
--- roll true, locking the learner out of practising it -- the floor gives
+-- roll true, locking the learner out of practising it. The floor gives
 -- every acquired word a 15% baseline chance to slip out.
 function TAZC_Acquisition.productiveProb(produced, contextBoost, zipfRank)
     local effective = (produced or 0) * (contextBoost or DEFAULT_CONTEXT_BOOST)
@@ -530,7 +530,7 @@ function TAZC_Acquisition.productiveProb(produced, contextBoost, zipfRank)
 end
 
 -- ============================================================================
--- TIME SOURCE (v8.9) -- all decay-relevant timestamps flow through this one
+-- TIME SOURCE (v8.9). All decay-relevant timestamps flow through this one
 -- function: production reads real wall-clock time, tests override via
 -- setTestTime. Message timestamps (used to seed production rolls) are
 -- input-only and must never stand in for "now" in a decay calculation --
@@ -553,10 +553,10 @@ local function currentTime()
 end
 
 -- ============================================================================
--- DECAY (v8.9 -- "Drift") -- the fourth side of the fluency model. v8.5-v8.8
+-- DECAY (v8.9 ("Drift")) the fourth side of the fluency model. v8.5-v8.8
 -- added gain (passive exposure, teaching, practice); v8.9 adds loss: words
 -- unused long enough drift below threshold and are forgotten. Receptive and
--- productive decay independently, productive faster -- the canonical
+-- productive decay independently, productive faster. The canonical
 -- asymmetry where you can still recognise a word you can no longer say.
 --
 -- LAZY EVALUATION: no timer, no periodic sweep. Every public read/write that
@@ -576,16 +576,16 @@ end
 --
 -- ABSENCE DISCOUNT (v8.16.2): decay is charged lazily per gap since last
 -- consulted, capped at DECAY_CHARGE_CAP_DAYS days past grace however long the
--- silence really was -- a break costs a little rust, never the language (the
+-- silence really was. A break costs a little rust, never the language (the
 -- locked rule: never deny a player a word they've earned).
 --
 -- LAST-HEARD CONSUMPTION: after decay applies, lastHeard advances to
--- `now - GRACE_SECONDS`, so the next check measures elapsed-past-grace from
--- there -- continuous-decay semantics equivalent to one polled-at-30 query
+-- `now. GRACE_SECONDS`, so the next check measures elapsed-past-grace from
+-- there. Continuous-decay semantics equivalent to one polled-at-30 query
 -- regardless of how many polls land during a 30-day idle window.
 --
 -- SPACING (RETRIEVAL-STRENGTHENING): a word re-heard after cooling past grace
--- is an effortful, spaced retrieval that builds durability -- recordExposureBatch
+-- is an effortful, spaced retrieval that builds durability. RecordExposureBatch
 -- increments `stability` on each one (capped at STABILITY_MAX; massed
 -- re-hearings within grace build nothing). Stability divides the daily decay
 -- rate (rate = DECAY_PER_DAY_* / (1 + stability)) and persists through
@@ -604,12 +604,12 @@ local GRACE_DAYS_RECEPTIVE = 7
 local DECAY_PER_DAY_RECEPTIVE = 1
 
 -- Productive grace, shorter than receptive: productive vocabulary is
--- fragile -- you can recognise a word a year after last use but lose the
+-- fragile. You can recognise a word a year after last use but lose the
 -- ability to produce it much sooner.
 local GRACE_DAYS_PRODUCTIVE = 3
 
 -- Productive decay rate (produced/day, post-grace). At rate=2, a saturated
--- produced=30 takes 15 days post-grace to fully lose -- about half as long
+-- produced=30 takes 15 days post-grace to fully lose. About half as long
 -- as receptive, the canonical asymmetry.
 local DECAY_PER_DAY_PRODUCTIVE = 2
 
@@ -624,7 +624,7 @@ local DECAY_CHARGE_CAP_DAYS = 2
 
 -- Failed-attempt fractional credit (recordProductionAttempt): a failed
 -- production roll still represents cognitive effort and consolidates partial
--- credit toward the productive curve -- four failures equate to one success.
+-- credit toward the productive curve. Four failures equate to one success.
 -- Cleaner than mutating `produced` to float.
 local ATTEMPT_CREDIT = 0.25
 
@@ -633,7 +633,7 @@ local ATTEMPT_CREDIT = 0.25
 -- here), which slows future receptive decay: rate = DECAY_PER_DAY_RECEPTIVE
 -- / (1 + stability). Re-hearing within grace (massed/cramming) builds nothing
 -- -- too short a gap leaves nothing forgotten for retrieval to strengthen.
--- At the cap, decay is (1+STABILITY_MAX)x slower -- a count-20 word survives
+-- At the cap, decay is (1+STABILITY_MAX)x slower. A count-20 word survives
 -- ~140 days post-grace rather than ~20.
 local STABILITY_MAX = 6
 
@@ -641,11 +641,11 @@ local STABILITY_MAX = 6
 local SECONDS_PER_DAY = 86400
 
 -- ============================================================================
--- ACQUISITION PROFILES (v8.16.1) -- the tuning constants above are calibrated
+-- ACQUISITION PROFILES (v8.16.1). The tuning constants above are calibrated
 -- for weeks of live play. A profile swaps the TIME SCALE while keeping every
 -- ratio faithful (eavesdrop weight, saturation K, voices/family caps, zipf
 -- bands never change between profiles). `live`: the shipped calibration,
--- default and currently the only profile -- reads the constants themselves at
+-- default and currently the only profile. Reads the constants themselves at
 -- definition time (single source of truth, zero drift). Profile selection is
 -- injected from the server side (this module is engine-independent).
 -- ============================================================================
@@ -742,7 +742,7 @@ function TAZC_Acquisition.setSpeed(name)
 end
 
 -- ============================================================================
--- EXPOSURE TRACE SINK (v8.16.1) -- observability for rate-of-learning
+-- EXPOSURE TRACE SINK (v8.16.1). Observability for rate-of-learning
 -- testing: when registered, every exposure batch reports what landed per
 -- token (applied weight, running count, whether this beat crossed). Injected
 -- from the server side (engine independence); delivery/gating/formatting
@@ -784,7 +784,7 @@ function TAZC_Acquisition.productiveProbForRecord(record, zipfRank, extraBoost)
 end
 
 -- ============================================================================
--- LAPSE NOTICE (v8.16.2) -- when decay takes an acquired word (count hits 0,
+-- LAPSE NOTICE (v8.16.2), when decay takes an acquired word (count hits 0,
 -- `acquired` flips off), the player deserves one quiet in-world line --
 -- silence here reads as data loss. Delivery is injected from the server side
 -- (same pattern as setExposureTraceSink): TAZC_Lang registers a sink and sends
@@ -910,24 +910,24 @@ TAZC_Acquisition.applyDecayToRecord = applyDecayToRecord
 
 
 -- ============================================================================
--- TOKEN STATE -- v8.5 render classifier. Given a listener's exposure record
+-- TOKEN STATE. V8.5 render classifier. Given a listener's exposure record
 -- (or nil) and the token's Zipf rank, returns the four-state classification
 -- the render layer uses:
---   "none"     count = 0 -- never heard. alpha = 1.0.
---   "partial"  0 < count, prob < threshold -- anticipation, bleeding through
+--   "none"     count = 0, never heard. alpha = 1.0.
+--   "partial"  0 < count, prob < threshold. Anticipation, bleeding through
 --              but not yet grasped. alpha = continuous 0.25..0.75.
---   "fresh"    prob >= threshold, count < FAMILIAR_COUNT -- the reward moment
+--   "fresh"    prob >= threshold, count < FAMILIAR_COUNT. The reward moment
 --              and its aftermath, clicked into place. alpha = 1.0.
---   "familiar" count >= FAMILIAR_COUNT -- consolidated into baseline
+--   "familiar" count >= FAMILIAR_COUNT. Consolidated into baseline
 --              knowledge, rendered as a quiet aside. alpha = 0.85.
 -- v8.16.2: an acquired word decayed back below the crossing level keeps its
 -- bracket state but degrades alpha/prob smoothly toward DECAYED_CLARITY_FLOOR
--- as count falls (see the acquired short-circuit below) -- no more
+-- as count falls (see the acquired short-circuit below), no more
 -- perfect-until-babble cliff.
 --
 -- TAZC_Lang's applyL1Reinforcement uses state to choose phonetic/partial-paint/
 -- fresh-bracket/familiar-bracket, and alpha to dim the partial/familiar
--- paints. Pure classifier -- no side effects; callers record exposure
+-- paints. Pure classifier, no side effects; callers record exposure
 -- separately via recordExposureBatch.
 -- ============================================================================
 
@@ -939,10 +939,10 @@ function TAZC_Acquisition.tokenState(exp, rank, familyCloseness)
 
     -- The explicit acquired flag is authoritative (v8.7): teaching sets it at
     -- low count, and the render must reflect that cognitive state rather than
-    -- the passive-exposure statistical model -- otherwise a freshly-taught
+    -- the passive-exposure statistical model, otherwise a freshly-taught
     -- word would render "partial" until count*boost caught up. v8.16.2: while
     -- acquired, comprehensionProb (stored boost only) maps onto the clarity
-    -- band [DECAYED_CLARITY_FLOOR..1.0] -- fully clear at/above threshold,
+    -- band [DECAYED_CLARITY_FLOOR..1.0]. Fully clear at/above threshold,
     -- dimming smoothly toward the floor as a decayed word's count falls,
     -- always better than a not-yet-acquired word at the same count (no gloss
     -- at all).
@@ -991,9 +991,9 @@ function TAZC_Acquisition.tokenState(exp, rank, familyCloseness)
 end
 
 -- ============================================================================
--- IN-MEMORY DB + PERSISTENCE -- the DB lives in memory as a Lua table
+-- IN-MEMORY DB + PERSISTENCE. The DB lives in memory as a Lua table
 -- mirroring the JSON shape. Disk I/O goes through TAZC_Persist (A/B generation
--- slots, read-back verified -- see TAZC_Persist.lua for the crash-safety
+-- slots, read-back verified, see TAZC_Persist.lua for the crash-safety
 -- rationale). A dirty-flag + EveryOneMinute flush batches disk writes rather
 -- than fsyncing per utterance (counter writes from chat are common).
 -- ============================================================================
@@ -1064,7 +1064,7 @@ end
 local function markDirty() dirty = true end
 
 -- ============================================================================
--- ENTRY ACCESS / MUTATION -- all access to TAZC_AcquisitionDB goes through
+-- ENTRY ACCESS / MUTATION. All access to TAZC_AcquisitionDB goes through
 -- these helpers. They create the nested structure on demand (callers don't
 -- defensive-init) and coerce inputs to lowercase where appropriate.
 -- ============================================================================
@@ -1127,13 +1127,13 @@ local function evictLRU(langTable, sourceLang)
 end
 
 -- ============================================================================
--- CONNECTION (v8.9 -- second cut) -- cross-language and cross-token
+-- CONNECTION (v8.9 (second cut)) cross-language and cross-token
 -- reinforcement, modeling two felt-experience claims:
 --   1. Romance-language speakers pick up another Romance language faster
---      than a Slavic one -- family closeness matters. Pre-v8.9 each palette
+--      than a Slavic one. Family closeness matters. Pre-v8.9 each palette
 --      was an island; Connection adds an intra-family context boost scaling
 --      with how much the learner already knows in same-family languages.
---   2. Words cluster into semantic neighborhoods -- hearing "eau" primes
+--   2. Words cluster into semantic neighborhoods. Hearing "eau" primes
 --      "nourriture", "danger". Palettes declared `lexicalSets` from the
 --      start, reserved-but-unconsumed; v8.9 wires them up. Acquiring set
 --      members boosts acquisition of the others, saturating with coverage
@@ -1145,7 +1145,7 @@ end
 -- family/set knowledge helps THIS exposure without permanently inflating it;
 -- stored `contextBoost` keeps meaning "one-shot boosts from teaching events"
 -- only. The dynamic boost multiplies the effective contextBoost just for the
--- formula check or production roll, then is forgotten -- computing it looks
+-- formula check or production roll, then is forgotten. Computing it looks
 -- up the palette and iterates same-family/set acquisitions, both cheap
 -- relative to the LRU sweep already in place.
 --
@@ -1180,7 +1180,7 @@ local DYNAMIC_BOOST_CAP = 1.50
 -- multiplayer-native proxy for context is *speaker*. Sigmoid in the
 -- distinct-voice count, midpoint tuned so the third voice matters more than
 -- the tenth; one voice = baseline 1.0. Sits OUTSIDE the DYNAMIC_BOOST_CAP
--- clamp -- a different epistemic source (social diversity, stored on the
+-- clamp. A different epistemic source (social diversity, stored on the
 -- record) than linguistic relatedness (computed from cross-language profile).
 -- Tracking caps at VOICES_TRACK_CAP distinct usernames and SATURATES there --
 -- beyond the cap names can't be deduplicated and the sigmoid is flat anyway,
@@ -1252,7 +1252,7 @@ local function countAcquiredInSameFamily(username, sourceLang)
     local sourceLangLower = sourceLang:lower()
     local total = 0
     for langName, langTable in pairs(userTable) do
-        -- Bonus is "OTHER languages in this family help" -- skip the exposed-to language.
+        -- Bonus is "OTHER languages in this family help". Skip the exposed-to language.
         if langName ~= sourceLangLower then
             local p = TAZC_LangRegistry.getPalette(langName)
             if p and p.family == family then
@@ -1278,11 +1278,11 @@ end
 -- counted same-language same-set acquisitions), so French "eau" boosts
 -- Slavic "voda" (both = WATER, in the survival set). Sets are universal
 -- semantic neighborhoods, not per-palette L2 lists (design doc CONCEPT_TREE.md
--- lost -- see TAZC_Concepts.lua's header and docs/ARCHITECTURE.md).
+-- lost, see TAZC_Concepts.lua's header and docs/ARCHITECTURE.md).
 --
 -- The queried concept is excluded from its own neighbor count. Two
 -- acquisitions resolving to the same neighbor concept (Spanish "agua" and
--- French "eau", both WATER) count as 2 -- parity with the family-bonus
+-- French "eau", both WATER) count as 2. Parity with the family-bonus
 -- convention of counting each acquired token, not each unique concept.
 local function countAcquiredNeighborsInSets(username, sourceLang, token)
     if not username or not sourceLang or not token then return 0 end
@@ -1362,7 +1362,7 @@ function TAZC_Acquisition.dynamicContextBoost(username, sourceLang, token)
 end
 
 -- Product of the REGISTER_WEIGHT values of the lexicalSet(s) a token's concept
--- belongs to -- a static, set-intrinsic multiplier (unlike the learner-state
+-- belongs to. A static, set-intrinsic multiplier (unlike the learner-state
 -- family/set bonuses above), applied at the acquisition crossing-check.
 -- Early-outs to 1.0 when every weight is neutral (no concept resolution, a
 -- true no-op). weightTable override keeps it testable without mutating the
@@ -1399,7 +1399,7 @@ local function addressednessWeight(addressed, overheardWeight)
     return 1.0
 end
 
--- v8.16.1 "Voices": distinct-voice count, nil-tolerant -- legacy records (no
+-- v8.16.1 "Voices": distinct-voice count, nil-tolerant. Legacy records (no
 -- voices array) read as 1 (the record exists, so at least one voice was
 -- heard) rather than inflating what wasn't tracked.
 local function voicesCountOf(record)
@@ -1436,17 +1436,17 @@ end
 -- @param tokenEntries  { token=<L2 form, lowercased>, rank=<zipf rank|nil> }
 --   list. rank feeds the comprehension formula's Zipfian prior; TAZC_Lang
 --   resolves it from the speaker's palette before calling. Only dictionary
---   tokens may be passed in -- that's the exposure-table entry contract.
+--   tokens may be passed in. That's the exposure-table entry contract.
 -- @param contextBoostMap  optional {[token]=multiplier} one-shot boost this
 --   turn (fed by the teaching detector's teachingContextBoosts).
 -- @param addressed  optional: addressed TO the listener (true/nil) or
 --   overheard (false, counts for OVERHEARD_EXPOSURE_WEIGHT)? Live since
---   v8.16.1 -- TAZC_Server passes a distance heuristic for proximity speech;
+--   v8.16.1. TAZC_Server passes a distance heuristic for proximity speech;
 --   radio stays at parity (nil, the medium carries no address signal).
 -- @param speakerUsername  optional, v8.16.1 "Voices": who the listener heard,
 --   feeding per-token provenance (firstVoice, voices list) and the diversity
 --   bonus. Nil (dev paths) skips provenance, never blocks the exposure.
--- @return tokensCrossed, meta -- tokensCrossed: tokens crossing the
+-- @return tokensCrossed, meta. TokensCrossed: tokens crossing the
 --   acquisition threshold THIS call. meta: nil if nothing crossed, else
 --   { firstInLanguage=<bool>, bands=<{25|50|75}...>|nil, pct=<0..100> },
 --   shaped for the client Moments layer (8.17 spec) so that work needs zero
@@ -1474,7 +1474,7 @@ function TAZC_Acquisition.recordExposureBatch(username, sourceLang, tokenEntries
     local familyCloseness = TAZC_Acquisition.familyClosenessForLang(sourceLang)
     
     -- De-duplicate within this batch: if the same token appears twice in one
-    -- utterance, count it once -- hearing "eau eau eau!" is one exposure
+    -- utterance, count it once. Hearing "eau eau eau!" is one exposure
     -- event, not three. That matches real listening: emphatic repetition is
     -- one attention beat.
     local seen = {}
@@ -1483,7 +1483,7 @@ function TAZC_Acquisition.recordExposureBatch(username, sourceLang, tokenEntries
     -- distinct L2 tokens in this batch has the listener already acquired?
     -- Computed from PRIOR state (before this batch mutates anything) so
     -- the signal is "how much of this message did I understand when I
-    -- heard it?" Single-token messages (ciTotal <= 1) get no bonus —
+    -- heard it?" Single-token messages (ciTotal <= 1) get no bonus. 
     -- a word by itself has no surrounding context to comprehend.
     local ciTotal, ciAcquired = 0, 0
     if COMPREHENSIBLE_INPUT_BONUS > 0 then
@@ -1532,7 +1532,7 @@ function TAZC_Acquisition.recordExposureBatch(username, sourceLang, tokenEntries
                 langTable.tokensHeard[token] = record
             else
                 -- Spacing effect: a re-hearing AFTER the word has cooled past
-                -- its receptive grace is an effortful, spaced retrieval -- it
+                -- its receptive grace is an effortful, spaced retrieval. It
                 -- builds durability. Capture the gap BEFORE decay (which
                 -- rewrites lastHeard), then strengthen. Within-grace re-hearings
                 -- (massed) build nothing.
@@ -1560,7 +1560,7 @@ function TAZC_Acquisition.recordExposureBatch(username, sourceLang, tokenEntries
             -- v8.16.1 "Voices": saturation window. Massed re-hearings inside
             -- the window earn diminishing increments (the acquisition-side
             -- mirror of the spacing-effect stability bump above). The window
-            -- resets on its own clock, not on decay -- a fast grind and a
+            -- resets on its own clock, not on decay. A fast grind and a
             -- slow drift are different phenomena.
             if not record.windowStart
                or (now - record.windowStart) > SATURATION_WINDOW_SECONDS then
@@ -1594,11 +1594,11 @@ function TAZC_Acquisition.recordExposureBatch(username, sourceLang, tokenEntries
             if not record.acquired then
                 -- v8.9 Connection: family + lexical-set bonuses multiply
                 -- record.contextBoost transiently for the formula check.
-                -- Not stored -- dynamic per the learner's current cross-
+                -- Not stored. Dynamic per the learner's current cross-
                 -- language and intra-set acquisition state.
                 -- v8.16.1 "Voices": the diversity bonus multiplies alongside,
                 -- outside the DYNAMIC_BOOST_CAP clamp (different epistemic
-                -- source -- see the constant's comment).
+                -- source, see the constant's comment).
                 local dynBoost = TAZC_Acquisition.dynamicContextBoost(
                     username, sourceLang, token)
                 local effectiveBoost = record.contextBoost * dynBoost
@@ -1639,7 +1639,7 @@ function TAZC_Acquisition.recordExposureBatch(username, sourceLang, tokenEntries
     
     -- v8.16.1 "Voices": Moments payload, shaped to the 8.17 client spec now
     -- so the client flourish work later needs zero server changes. Only
-    -- computed when something crossed -- the scans are bounded by the token
+    -- computed when something crossed. The scans are bounded by the token
     -- cap and crossings are rare. `before` is derived from the post-batch
     -- count minus this batch's crossings (contract: only palette dictionary
     -- tokens enter the exposure table, so every crossing is palette-valid).
@@ -1700,7 +1700,7 @@ function TAZC_Acquisition.recordExposureBatch(username, sourceLang, tokenEntries
 end
 
 -- Persistent context-boost primitive. Multiplies a token's stored boost by
--- `factor`, capped -- applies to subsequent exposures, not retroactively. The
+-- `factor`, capped. Applies to subsequent exposures, not retroactively. The
 -- built teaching detector uses the one-shot contextBoostMap path instead;
 -- this persistent path stays available for a future durable-boost signal.
 function TAZC_Acquisition.applyContextBoost(username, sourceLang, token, factor)
@@ -1731,15 +1731,15 @@ function TAZC_Acquisition.applyContextBoost(username, sourceLang, token, factor)
 end
 
 -- ============================================================================
--- TEACHING DETECTION -- graded acceleration from soft signals (knob at zero)
+-- TEACHING DETECTION. Graded acceleration from soft signals (knob at zero)
 -- ============================================================================
 -- Observes one rendered message for a receiver and returns a one-shot
 -- contextBoostMap for recordExposureBatch to apply. Distinct from the
 -- instant-grant TAZC_Teaching path; two soft signals:
---   * repetition -- speaker repeats an L2 token (>=2x) in this message. Boosts
---     the SALIENCE of the (deduped) exposure, not its count -- "eau eau eau"
+--   * repetition. Speaker repeats an L2 token (>=2x) in this message. Boosts
+--     the SALIENCE of the (deduped) exposure, not its count. "eau eau eau"
 --     stays one attention beat, but a more memorable one.
---   * co-occurrence -- an un-acquired token shares the message with an
+--   * co-occurrence. An un-acquired token shares the message with an
 --     already-acquired one (known context scaffolds it).
 -- One-shot by design: durability comes from repeated signals, not permanent
 -- inflation. Both factors 1.0 (neutral) -> early-out -> nil -> true no-op.
@@ -1793,10 +1793,10 @@ function TAZC_Acquisition.teachingContextBoosts(username, sourceLang, lexSubs, s
 end
 
 -- ============================================================================
--- PRODUCTION TRACKING (v8.7) -- increments `produced` when the speaker uses a
+-- PRODUCTION TRACKING (v8.7). Increments `produced` when the speaker uses a
 -- token in their own speech (applyProductionPass, learner-speaker path;
 -- natives bypass this, treated as "produces everything"). Gates the teaching
--- layer: a non-native can only teach a word they've actually used -- natural
+-- layer: a non-native can only teach a word they've actually used. Natural
 -- friction mirroring real bilingual vocabulary transmission (you pass on a
 -- word you've spoken, not one you just heard).
 -- ============================================================================
@@ -1826,7 +1826,7 @@ function TAZC_Acquisition.recordProduction(username, sourceLang, token)
     end
     record.produced = (record.produced or 0) + 1
     record.lastProduced = now
-    -- v8.9: speaking is also hearing -- refresh the receptive clock too, or a
+    -- v8.9: speaking is also hearing. Refresh the receptive clock too, or a
     -- learner who's productive but never hears the word from others would
     -- lose receptive count to drift and flip back to unacquired (cognitively
     -- wrong; you don't forget a word you keep saying).
@@ -1883,7 +1883,7 @@ function TAZC_Acquisition.hasProduced(username, sourceLang, token)
 end
 
 -- ============================================================================
--- TEACHING (v8.7) -- sets `acquired = true` directly, without exposure-count
+-- TEACHING (v8.7). Sets `acquired = true` directly, without exposure-count
 -- arithmetic, when a teaching event fires AND the receiver-heard gate passes.
 -- Models the discrete "just clicked from being explicitly taught" moment on a
 -- word already encountered at least once. Idempotent: a no-op on an
@@ -1936,7 +1936,7 @@ function TAZC_Acquisition.recordTeaching(username, sourceLang, token, rank, teac
     end
     record.acquired  = true
     record.lastHeard = now
-    -- Teaching grants the correct meaning — no misacquisition roll.
+    -- Teaching grants the correct meaning, no misacquisition roll.
     record.misacquiredAs = nil
     markDirty()
     return true
@@ -1975,7 +1975,7 @@ function TAZC_Acquisition.getAllTokens(username, sourceLang)
             contextBoost = record.contextBoost,
             acquired     = record.acquired,
             -- v8.16.1 "Voices": provenance for /lex display. The array is
-            -- copied, not referenced -- same no-mutation guarantee as the rest.
+            -- copied, not referenced, same no-mutation guarantee as the rest.
             voices       = voicesCopy,
             firstVoice   = record.firstVoice,
         }
@@ -1984,7 +1984,7 @@ function TAZC_Acquisition.getAllTokens(username, sourceLang)
 end
 
 -- Count of palette-valid acquired L2 forms plus the palette's lexicalization
--- total -- the shared scan behind estimateComprehension and the batch-tail
+-- total. The shared scan behind estimateComprehension and the batch-tail
 -- Moments meta (v8.16.1), one definition of "comprehension fraction".
 -- @param palette  the palette object (.lex sizes the denominator)
 -- @return acquiredCount, total  (total 0 means empty/unknown palette)
@@ -2138,7 +2138,7 @@ end
 -- TAZC_Lang). Where languagesWithData answers "how many tokens", this surfaces
 -- every axis the wipe destroys: heard, acquired, produced, misacquiredAs.
 -- Teaching provenance (voices/firstVoice) dies with the same records but
--- isn't counted separately -- "who taught you what" isn't a number players
+-- isn't counted separately. "who taught you what" isn't a number players
 -- reason about. Returns a sorted list of
 --   { lang = <id>, tokens = <n>, acquired = <n>, produced = <n>, misheard = <n> }.
 function TAZC_Acquisition.inventoryForUser(username)
@@ -2175,7 +2175,7 @@ end
 
 -- Teaching impact: how many words across all learners has this player been
 -- firstVoice for? Returns (totalWords, distinctLearners). Scans the full
--- acquisition DB — bounded by total users × languages × tokens (all
+-- acquisition DB. Bounded by total users × languages × tokens (all
 -- capped). Called on-demand from /lex, not per-message.
 function TAZC_Acquisition.teachingImpact(username)
     if not username then return 0, 0 end
@@ -2203,7 +2203,7 @@ function TAZC_Acquisition.teachingImpact(username)
 end
 
 -- ============================================================================
--- LIFECYCLE EVENTS -- exported, never self-registered (see invariant 3a).
+-- LIFECYCLE EVENTS. Exported, never self-registered (see invariant 3a).
 -- Boot load/migrate and the periodic disk flush are this module's behavior,
 -- but WIRING them to Events belongs to the composition root: TAZC_Server.lua
 -- calls Events.OnServerStarted.Add / Events.EveryOneMinute.Add on these two
@@ -2227,7 +2227,7 @@ end
 
 -- Internal contract: TAZC_Server.lua registers this on Events.EveryOneMinute.
 -- Coarse periodic flush trades a worst-case 60-second lost-on-crash window
--- for not hammering disk -- a crash loses at most "the last minute of which
+-- for not hammering disk. A crash loses at most "the last minute of which
 -- words who heard," recoverable by playing more.
 function TAZC_Acquisition.onEveryOneMinute()
     if dirty then
@@ -2237,10 +2237,10 @@ function TAZC_Acquisition.onEveryOneMinute()
 end
 
 -- ============================================================================
--- FORM MIGRATIONS (v8.16.1) -- the multi-token form fix renamed 15 palette L2
+-- FORM MIGRATIONS (v8.16.1). The multi-token form fix renamed 15 palette L2
 -- forms (see CHANGELOG, data/forms.tsv). Exposure records are keyed by token,
 -- so without this sweep every learner's progress on those words would
--- silently revert to babble -- and "never deny the player a word they've
+-- silently revert to babble, and "never deny the player a word they've
 -- earned" is a locked rule. Applied once per boot after load; idempotent
 -- (old keys cease to exist after the first pass, and the lex no longer emits
 -- them). Merge semantics when the NEW key already has a record (possible via
@@ -2292,7 +2292,7 @@ local function mergeMigratedRecord(old, target)
     -- Migrated record's history is older, so its firstVoice wins where known;
     -- voice lists union, target order first, capped.
     target.firstVoice = old.firstVoice or target.firstVoice
-    -- Migrated record's wrong meaning carries over -- spelling changed, understanding didn't.
+    -- Migrated record's wrong meaning carries over. Spelling changed, understanding didn't.
     if old.misacquiredAs and not target.misacquiredAs then
         target.misacquiredAs = old.misacquiredAs
     end

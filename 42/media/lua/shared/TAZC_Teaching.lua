@@ -1,19 +1,19 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Teaching Engine (v8.7)
+    Terror AustraliZ Chat: Teaching Engine (v8.7)
 
     The third axis of fluency: Acquisition (v8.5) is passive exposure,
     Heritage (v8.6) is inherited cultural content, Teaching is active
-    pedagogy -- a speaker directly telling a listener what a word means.
+    pedagogy: a speaker directly telling a listener what a word means.
 
     DESIGN PHILOSOPHY
 
     Teaching is a discrete moment: a speaker who has acquired a word can
     teach it to a listener who has heard it at least once before, and the
-    teaching event produces INSTANT acquisition -- the click moment IS the
+    teaching event produces INSTANT acquisition: the click moment IS the
     teaching beat, not a delayed consolidation.
 
-    The system stays silent on the learner's side -- no whisper announces
+    The system stays silent on the learner's side: no whisper announces
     it; the render transition (babbled -> "Water (eau)" bracket) carries the
     moment, and the listener experiences their own comprehension as personal
     discovery. v8.16.1 "Voices" gives the TEACHER one quiet cue when the
@@ -41,32 +41,32 @@
 
     Patterns require an L1 and L2 word (except the this/that/it family,
     L2-only); the L2 must exist in the palette dictionary and the L1 must be
-    its canonical mapping -- false teaching ("Water is called horse") is
+    its canonical mapping; false teaching ("Water is called horse") is
     rejected at detection.
 
     GATES (applied in TAZC_Lang.renderWithLangs around the detection call)
 
     Speaker-eligibility: the speaker must OWN the word. Natives pass
     trivially; learners pass iff they've both acquired AND produced the L2
-    (used it in their own speech) -- you can't teach a word you've only just
+    (used it in their own speech). You can't teach a word you've only just
     heard.
 
     Receiver-heard (applied per-receiver in renderForReceiver): the receiver
     must have heard the L2 at least once before. Teaching crystallises
     recognition of an already-encountered word; it doesn't install one from
-    scratch -- matching how "What does X mean?" implies prior encounter.
+    scratch, matching how "What does X mean?" implies prior encounter.
 
     Together the two gates force the optimal-strategy and immersive-play
     paths into the same shape: a determined pair can still teach through the
     dictionary, but only after the native USES the word in proximity speech
-    first (passive exposure) and then explains it -- the grind path looks
+    first (passive exposure) and then explains it. The grind path looks
     like real tutoring because it IS real tutoring under these constraints.
 
     PER-MESSAGE LIMIT
 
     One teaching event per utterance; leftmost valid match wins (prevents
     spam-teach chains). Authoring rule: every pattern needs a structural
-    marker (called, means, word for, etc.) -- never bare "X is Y", which
+    marker (called, means, word for, etc.); never bare "X is Y", which
     would catch ordinary speech.
 
     EXTENSIBILITY
@@ -89,14 +89,14 @@ local dbg = TAZC_Core.debugger("TEACHING")
 local TAZC_Teaching = {}
 
 -- ============================================================================
--- DEFAULT PATTERNS -- each entry: { pattern = <Lua pattern, two %w+ captures>,
+-- DEFAULT PATTERNS. Each entry: { pattern = <Lua pattern, two %w+ captures>,
 -- l1Group, l2Group }. l2Only = true (v8.16.2) means a single capture (indexed
--- by l2Group) with no L1 in the sentence -- the dictionary supplies the
+-- by l2Group) with no L1 in the sentence; the dictionary supplies the
 -- concept ("this is called eau" teaches WATER); the strict structural marker
 -- ("this/that/it is called") carries the false-trigger load instead.
 -- %p* tolerates quotes/stray punctuation ('water is called "eau"') without
 -- weakening the markers. Authoring rule: every pattern needs a structural
--- marker -- bare "(%w+) is (%w+)" would match ordinary "<thing> is <thing>" speech.
+-- marker: bare "(%w+) is (%w+)" would match ordinary "<thing> is <thing>" speech.
 -- ============================================================================
 
 TAZC_Teaching.DEFAULT_PATTERNS = {
@@ -132,7 +132,7 @@ local function getPatterns(palette)
 end
 
 -- ============================================================================
--- DIACRITIC FOLDING (v8.16.2) -- PZ chat on an EN keyboard can't produce
+-- DIACRITIC FOLDING (v8.16.2): PZ chat on an EN keyboard can't produce
 -- "\197\159" or "\195\174", so every dictionary compare folds BOTH sides to
 -- plain ASCII ("head is called bas" understood for "ba\197\159"). Copied from
 -- TAZC_TranslateLexicon.stripDiacritics rather than required from it (would
@@ -171,7 +171,7 @@ local function foldDiacritics(s)
 end
 
 -- Does a typed single-word claim stand for this lex form? Exact match after
--- diacritic folding, or -- for multiword forms a %w+ capture can't span -- a
+-- diacritic folding, or (for multiword forms a %w+ capture can't span) a
 -- fold-match on the form's first word, apostrophes dropped ("sil" claims
 -- "s'il vous pla\195\174t"). Both args already lowercased; foldedClaim already folded.
 local function claimMatchesForm(foldedClaim, formLower)
@@ -186,11 +186,11 @@ local function claimMatchesForm(foldedClaim, formLower)
 end
 
 -- ============================================================================
--- LEX VALIDATION (concept-keyed) -- the claimed L2 must exist in the
+-- LEX VALIDATION (concept-keyed): the claimed L2 must exist in the
 -- palette's lex AND the claimed L1 must resolve to the concept lexicalizing
 -- it. Rejects: unknown L2 ("Water is called horse"); L1/L2 mismatch ("Bread
--- is called eau" -- eau lexicalizes WATER, "bread" doesn't); circular ("Eau
--- is called eau" -- same concept both sides, no L1<->L2 polarity).
+-- is called eau": eau lexicalizes WATER, "bread" doesn't); circular ("Eau
+-- is called eau": same concept both sides, no L1<->L2 polarity).
 --
 -- Compares run through claimMatchesForm (diacritic fold + first-word
 -- matching for multiword forms); both validators return the CANONICAL lex
@@ -199,7 +199,7 @@ end
 -- ============================================================================
 
 -- (canonicalL2Lower, conceptId) on a match, nil otherwise. Two passes: exact
--- spelling, then fold-match -- shipped palettes have fold-homographs ("su"
+-- spelling, then fold-match: shipped palettes have fold-homographs ("su"
 -- folds onto "su" and "\197\159u"), so a single fold pass would let pairs()
 -- iteration order pick the winner; an exact hit honors what was literally
 -- typed, fold stays the EN-keyboard fallback.
@@ -208,8 +208,8 @@ end
 -- fold-matches) under VM-dependent pairs() order. The tie-break (lowest
 -- conceptId wins) is authoritatively stated once in TAZC_Resolve.reverseLex
 -- (sorted ids, first writer wins); the exact pass reuses that cached index
--- rather than re-deriving the rule, and only the fold pass -- uncovered by
--- reverseLex's exact-spelling index -- applies it directly.
+-- rather than re-deriving the rule, and only the fold pass (uncovered by
+-- reverseLex's exact-spelling index) applies it directly.
 local function findL2InDictionary(palette, claimedL2)
     if type(palette) ~= "table" or type(palette.lex) ~= "table" then
         return nil
@@ -265,9 +265,9 @@ TAZC_Teaching.findL2InDictionary = findL2InDictionary
 TAZC_Teaching.l1MapsToL2 = l1MapsToL2
 
 -- ============================================================================
--- DETECTION -- leftmost valid teaching pattern match; returns a single event
+-- DETECTION: leftmost valid teaching pattern match; returns a single event
 -- (or nil), one per utterance. State gates (speaker-acquired, speaker-produced,
--- receiver-heard) live in TAZC_Lang.renderWithLangs, not here -- this layer only
+-- receiver-heard) live in TAZC_Lang.renderWithLangs, not here; this layer only
 -- detects the pattern surface and validates against the dictionary.
 --
 -- Event shape:
@@ -301,8 +301,8 @@ function TAZC_Teaching.detect(message, palette)
                     -- Single-capture form: dictionary supplies the concept; l1 becomes its English gloss.
                     local captures = { cap1, cap2 }
                     local l2Typed = captures[p.l2Group]
-                    -- These patterns open on a literal word (this/that/it), which -- unlike the
-                    -- two-capture patterns' (%w+) -- can match mid-word ("rabbit is called eau"); reject.
+                    -- These patterns open on a literal word (this/that/it), which, unlike the
+                    -- two-capture patterns' (%w+), can match mid-word ("rabbit is called eau"); reject.
                     if s > 1 and messageLower:sub(s - 1, s - 1):match("%w") then
                         l2Typed = nil
                     end

@@ -1,16 +1,16 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Avatar Server (authoritative)
+    Terror AustraliZ Chat: Avatar Server (authoritative)
 
     Server side of the custom speech-bubble portrait system. Owns:
-      - upload intake (chunked RequestPut) with full re-validation -- byte
+      - upload intake (chunked RequestPut) with full re-validation: byte
         cap, PNG signature, EXACT 60x80 dimensions, checksum match. The
         client validates too, but only for instant feedback; the truth
         lives here. Never trust the client.
       - the approval queue: uploads land as "pending"; an admin/moderator
         approves or rejects. BOTH ops re-check getAccessLevel() SERVER-side
         (the reference implementation this design studied gated approval in
-        client UI only -- any client could forge a self-approval packet).
+        client UI only; any client could forge a self-approval packet).
       - persistence: ONE TAZC_Persist A/B store ("TAZC_Avatars"), avatars kept
         as base64 inside the JSON payload. No loose binary files server-side,
         no ModData, crash-safe by construction.
@@ -19,7 +19,7 @@
         changed. Approval/rejection push deltas to everyone online. A small
         FIFO drained a few commands per tick keeps chunk bursts gentle.
 
-    Network module name: "TAZCAvatar" -- own OnClientCommand
+    Network module name: "TAZCAvatar"; own OnClientCommand
     listener; TAZC_Server's dispatch is untouched (it early-returns on any
     other module name, so the two coexist cleanly).
 
@@ -73,12 +73,12 @@ local NAME_MAX             = 50         -- forename/surname length cap
 
 -- BEHAVIOR NOTE: forename/surname are now type-checked here like every
 -- other field. A persisted record whose forename or surname is missing or
--- not a string now fails validation -- the whole generation is rejected on
+-- not a string now fails validation: the whole generation is rejected on
 -- load (TAZC_Persist falls back to the other slot, or to "start empty" if
 -- both are bad; see TAZC_Persist's corruption policy). Under normal
 -- operation this never fires: RequestPut always writes both as strings
 -- (cleanName(...) or ""). It only bites pre-existing/hand-edited data
--- that predates this check or was tampered with -- exactly the kind of
+-- that predates this check or was tampered with, exactly the kind of
 -- persisted garbage b64/checksum/username were already guarding against.
 local function validRecordMap(m)
     if m == nil then return true end
@@ -141,12 +141,12 @@ local queueTail = 0
 
 -- ============================================================================
 -- SESSION-STATE PRUNING
--- The three tables above are keyed by username and never naturally shrink
--- -- an entry is only ever overwritten by that SAME username's next
+-- The three tables above are keyed by username and never naturally shrink:
+-- an entry is only ever overwritten by that SAME username's next
 -- request, never removed. Over server uptime, with renamed/retired/one-
 -- and-done usernames, they grow without bound.
 --
--- Each entry stops mattering the moment its own window elapses -- the only
+-- Each entry stops mattering the moment its own window elapses: the only
 -- reads are age checks (`now - stamp < COOLDOWN`, or the equivalent stale-
 -- assembly check already in RequestPut). Once that window has passed, the
 -- entry can never again gate anything, so a coarse periodic sweep that
@@ -198,7 +198,7 @@ local function isModerator(player)
 end
 
 -- Clean a client-supplied display-name field (control chars stripped,
--- length capped). Empty is allowed -- descriptors can have blank surnames.
+-- length capped). Empty is allowed; descriptors can have blank surnames.
 local function cleanName(val)
     if type(val) ~= "string" then return nil end
     val = val:gsub("[%c]", "")
@@ -306,7 +306,7 @@ local ServerCommands = {}
     Manifest: the client reports every avatar it has cached (approved and
     pending maps of key->checksum). Diff against the store and queue only
     what changed; tell it to drop what no longer exists. Pending records
-    travel only to moderators and to their own owner -- that server-side
+    travel only to moderators and to their own owner; that server-side
     filter is the real privacy gate on unapproved images.
 ]]
 ServerCommands.Manifest = function(player, args)
@@ -389,7 +389,7 @@ ServerCommands.RequestPut = function(player, args)
     if uploadCooldown[username] and (now - uploadCooldown[username]) < UPLOAD_COOLDOWN_MS then
         -- Warm-word only the first chunk of an attempt; the rest go quietly.
         if seq == 1 then
-            tellPlayer(player, "One portrait at a time -- give the last one a moment to settle.")
+            tellPlayer(player, "One portrait at a time. Give the last one a moment to settle.")
         end
         return
     end
@@ -404,7 +404,7 @@ ServerCommands.RequestPut = function(player, args)
         local asm, reason = TAZC_AvatarIO.newAssembly(total, checksum)
         if not asm then
             dbg("RequestPut: rejected assembly from %s (%s)", username, tostring(reason))
-            tellPlayer(player, "That portrait didn't survive the trip -- try sending it again.")
+            tellPlayer(player, "That portrait didn't survive the trip. Try sending it again.")
             return
         end
         up = { asm = asm, forename = forename, surname = surname, startedAt = now }
@@ -425,18 +425,18 @@ ServerCommands.RequestPut = function(player, args)
     local bytes = fullB64 and TAZC_AvatarIO.b64decode(fullB64) or nil
     if not bytes then
         dbg("RequestPut: undecodable payload from %s", username)
-        tellPlayer(player, "That portrait didn't survive the trip -- try sending it again.")
+        tellPlayer(player, "That portrait didn't survive the trip. Try sending it again.")
         return
     end
     if TAZC_AvatarIO.checksum(bytes) ~= checksum then
         dbg("RequestPut: checksum mismatch from %s", username)
-        tellPlayer(player, "That portrait didn't survive the trip -- try sending it again.")
+        tellPlayer(player, "That portrait didn't survive the trip. Try sending it again.")
         return
     end
     local valid, why = TAZC_AvatarIO.validatePortrait(bytes)
     if not valid then
         dbg("RequestPut: invalid portrait from %s (%s)", username, tostring(why))
-        tellPlayer(player, "That portrait doesn't quite fit the frame -- it needs to be a 60 by 80 PNG, and not too heavy.")
+        tellPlayer(player, "That portrait doesn't quite fit the frame: it needs to be a 60 by 80 PNG, and not too heavy.")
         return
     end
 
@@ -478,7 +478,7 @@ end
 -- Returns key, rec on success; nil after telling the sender why.
 local function takePendingForModeration(player, args, verb)
     if not isModerator(player) then
-        -- SERVER-side gate -- the client hides these buttons from
+        -- SERVER-side gate: the client hides these buttons from
         -- non-moderators, but that check is UX only.
         dbg("%s: refused for non-moderator %s", verb, tostring(getUsername(player)))
         tellPlayer(player, "Portrait review is for moderators.", {255, 100, 100})
@@ -523,7 +523,7 @@ ServerCommands.Approve = function(player, args)
     if owner then
         tellPlayer(owner, "Your portrait now hangs where you speak.", {140, 220, 140})
     end
-    tellPlayer(player, "Approved -- the portrait is up.", {140, 220, 140})
+    tellPlayer(player, "Approved, the portrait is up.", {140, 220, 140})
     dbg("Approve: '%s' approved by %s", key, tostring(getUsername(player)))
 end
 
@@ -540,7 +540,7 @@ ServerCommands.Reject = function(player, args)
 
     local owner = findOnlinePlayer(rec.username)
     if owner then
-        tellPlayer(owner, "Your portrait came back from its look-over -- perhaps another would suit better.")
+        tellPlayer(owner, "Your portrait came back from its look-over, perhaps another would suit better.")
     end
     tellPlayer(player, "Sent back.", {200, 200, 200})
     dbg("Reject: '%s' rejected by %s", key, tostring(getUsername(player)))
@@ -548,7 +548,7 @@ end
 
 --[[
     Remove: a player takes down their own portraits (every key belonging to
-    their username -- old characters' portraits included). No moderation
+    their username, old characters' portraits included). No moderation
     gate: it's their own image.
 ]]
 ServerCommands.Remove = function(player, args)
@@ -639,11 +639,11 @@ TAZC_AvatarServer._ServerCommands = ServerCommands
 -- The portrait store holds per-player data, so it joins the /lang resetall
 -- total wipe (see TAZC_Lang.registerWipeExtension for the contract; the bio
 -- and hue registrations in TAZC_Server are its siblings). inventory feeds the
--- preview; clear sweeps every record under the username -- approved and
--- pending, old characters' keys included -- persists, and pushes the same
+-- preview; clear sweeps every record under the username (approved and
+-- pending, old characters' keys included), persists, and pushes the same
 -- AvatarGone the Remove command sends, so online clients drop the image
 -- right away. The require is pcall-guarded: if TAZC_Lang isn't loadable here
--- (load order), portraits simply stay out of resetall's reach -- a dbg
+-- (load order), portraits simply stay out of resetall's reach: a dbg
 -- line, never an error.
 -- ============================================================================
 
@@ -709,7 +709,7 @@ end
 -- OFFLINE-RIG SURFACE
 -- The listeners above register into the void under devtools/tests_offline
 -- (pz_stubs Events are no-ops), so the rig drives the module through these.
--- They are the same functions the events call -- no test-only logic.
+-- They are the same functions the events call: no test-only logic.
 -- ============================================================================
 
 TAZC_AvatarServer.handleClientCommand = OnClientCommand

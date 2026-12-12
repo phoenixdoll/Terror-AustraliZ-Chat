@@ -1,5 +1,5 @@
 --[[ ==========================================================================
-    TAZC_LangAdmin.lua -- client-side admin context menu for native-language
+    TAZC_LangAdmin.lua: client-side admin context menu for native-language
     assignment. (v8.4 "Native Speakers")
     
     Right-clicking another player as an admin opens a "Languages >" submenu.
@@ -7,7 +7,7 @@
         Grant Native:  <Language>
         Revoke Native: <Language>
     
-    The client doesn't track each player's native set -- it doesn't need to.
+    The client doesn't track each player's native set; it doesn't need to.
     Sending a redundant grant (player already has it) or a revoke for a
     language they don't have is harmless: the server reports the no-op state
     in the confirmation SystemMessage, and the admin sees what actually
@@ -23,7 +23,7 @@
 
     Also hosts the TOTAL WIPE entry ("Wipe ALL Their Terror AustraliZ Chat Data..."),
     which talks to TAZC_Lang's own listener on module "TAZCLang"
-    (command "WipeAll") and is guarded by a type-their-username dialog --
+    (command "WipeAll") and is guarded by a type-their-username dialog;
     see the Total wipe section below.
 ========================================================================== ]]
 
@@ -45,7 +45,7 @@ end
 
 -- Local, client-only line into the chat panel (no server round trip).
 -- Lazy require mirrors TAZC_Input's pattern; if the panel isn't up yet the
--- line is dropped silently -- feedback here is a courtesy, never load-bearing.
+-- line is dropped silently; feedback here is a courtesy, never load-bearing.
 local function localLine(message, color)
     safeExec(function()
         local TAZC_ChatPanel = require("TAZC_ChatPanel")
@@ -56,7 +56,7 @@ local function localLine(message, color)
 end
 
 -- Action callbacks. The first arg passed by the context menu is the
--- argument we registered with addOption -- we pack target+lang into a table.
+-- argument we registered with addOption; we pack target+lang into a table.
 local function onGrant(arg)
     if not arg or type(arg) ~= "table" then return end
     safeExec(function()
@@ -81,13 +81,13 @@ end
 -- Total wipe (/lang resetall from the context menu)
 --
 -- The disaster this dialog is designed against is an irreversible wipe landing
--- on the WRONG player -- an exact-match refusal guards against two players
+-- on the WRONG player; an exact-match refusal guards against two players
 -- sharing a forename, or a mistyped/misremembered one. Three defenses:
---   1. The target comes from the clicked IsoPlayer's own getUsername() --
+--   1. The target comes from the clicked IsoPlayer's own getUsername():
 --      exact store key, no forename guessing.
 --   2. The dialog shows the resolved CHARACTER name next to the username, so
 --      the admin confirms a person, not a string.
---   3. Confirming requires TYPING the username exactly -- a click is too
+--   3. Confirming requires TYPING the username exactly; a click is too
 --      cheap for something this permanent. Mismatch = nothing happens.
 -- The wipe itself goes over "TAZCLang"/"WipeAll" (TAZC_Lang's own
 -- OnClientCommand listener); the server re-checks the admin gate and prints
@@ -102,7 +102,7 @@ local function onWipeAllDialogClick(arg, button)
     if type(typed) ~= "string" then typed = "" end
     typed = typed:match("^%s*(.-)%s*$") or ""
     if typed ~= arg.target then
-        localLine("That doesn't match " .. arg.display .. "'s username exactly -- " ..
+        localLine("That doesn't match " .. arg.display .. "'s username exactly; " ..
             "nothing was touched.", {255, 200, 100})
         return
     end
@@ -127,7 +127,7 @@ local function onWipeAll(arg)
     if not ISTextBox then
         -- No dialog class available: fall back to the chat command, which
         -- carries the same two-step protection.
-        localLine('No dialog available here -- use: /lang resetall "' ..
+        localLine('No dialog available here; use: /lang resetall "' ..
             arg.target .. '" and read the preview before confirming.', {255, 200, 100})
         return
     end
@@ -148,7 +148,7 @@ local function onWipeAll(arg)
 end
 
 -- Find an IsoPlayer under the cursor. Shared with TAZC_Bio.onContextMenu's
--- own resolution -- walks worldObjects -> square -> movingObjects.
+-- own resolution: walks worldObjects -> square -> movingObjects.
 local findClickedPlayer = TAZC_Bio._findClickedPlayer
 
 local function onContextMenu(playerIndex, context, worldObjects, test)
@@ -157,7 +157,7 @@ local function onContextMenu(playerIndex, context, worldObjects, test)
     local self = safeGet(function() return getSpecificPlayer(playerIndex) end, nil)
     if not self then return end
 
-    -- Admin gate (UX only -- server validates again). PZ access levels
+    -- Admin gate (UX only; server validates again). PZ access levels
     -- aren't reliably lowercase (this file's own fallback default above is
     -- capitalized "None"); normalize before comparing, same as
     -- TAZC_AvatarServer's and TAZC_Avatar's own admin gates.
@@ -171,7 +171,7 @@ local function onContextMenu(playerIndex, context, worldObjects, test)
     local targetUsername = safeGet(function() return clickedPlayer:getUsername() end, nil)
     if not targetUsername then return end
 
-    -- Targeting yourself works too -- useful for testing or self-promotion.
+    -- Targeting yourself works too; useful for testing or self-promotion.
     local targetDisplay = safeGet(function()
         return TAZC_Bio._getCharacterName(clickedPlayer, targetUsername)
     end, targetUsername)
@@ -191,7 +191,7 @@ local function onContextMenu(playerIndex, context, worldObjects, test)
         context:addSubMenu(topOption, subMenu)
 
         -- For each language, add Grant + Revoke. No checkmark state because
-        -- the client doesn't track it -- admins can read confirmation chat.
+        -- the client doesn't track it; admins can read confirmation chat.
         for _, lang in ipairs(assignable) do
             local displayLang = TAZC_LangRegistry.displayName(lang)
             subMenu:addOption("Grant Native: " .. displayLang,
@@ -200,7 +200,7 @@ local function onContextMenu(playerIndex, context, worldObjects, test)
                 { target = targetUsername, language = lang }, onRevoke)
         end
 
-        -- The total wipe, deliberately LAST -- past every grant/revoke pair
+        -- The total wipe, deliberately LAST: past every grant/revoke pair
         -- and behind a type-their-username dialog (see onWipeAll above).
         subMenu:addOption("Wipe ALL Their Terror AustraliZ Chat Data...", {
             target      = targetUsername,

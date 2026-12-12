@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Avatar IO (pure logic)
+    Terror AustraliZ Chat: Avatar IO (pure logic)
 
     Engine-free helpers for the speech-bubble portrait system: base64 codec
     (Kahlua-safe, pure arithmetic, no bitwise ops); rolling checksum (change
@@ -12,8 +12,8 @@
     (raw RP names never touch a file path). Deterministic; runs under the
     offline rig (devtools/tests_offline).
 
-    Lineage: follows TICS (Total Immersive Chat System) by JohnGood (MIT) --
-    re-engineered with server-side re-validation, chunked transfer, and A/B
+    Lineage: follows TICS (Total Immersive Chat System) by JohnGood (MIT).
+    Re-engineered with server-side re-validation, chunked transfer, and A/B
     persistence. Thanks, John.
 
     Author: Kialae (Mongoose Server). License: MIT.
@@ -55,7 +55,7 @@ TAZC_AvatarIO.MAX_CHUNKS = math.ceil(
 
 -- ============================================================================
 -- BASE64 (byte table <-> string)
--- Pure multiply/divide/mod arithmetic -- no bitwise ops (Kahlua target).
+-- Pure multiply/divide/mod arithmetic, no bitwise ops (Kahlua target).
 -- ============================================================================
 
 local B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -108,7 +108,7 @@ end
 --[[
     Decode base64 to a byte table. Strict: length % 4 == 0, '=' only as
     trailing padding, alphabet-only otherwise. Returns nil, reason on
-    anything malformed -- callers treat nil as "corrupt, discard".
+    anything malformed. Callers treat nil as "corrupt, discard".
 ]]
 function TAZC_AvatarIO.b64decode(str)
     if type(str) ~= "string" or str == "" then return nil, "empty" end
@@ -127,12 +127,12 @@ function TAZC_AvatarIO.b64decode(str)
 
         local isLast = (i + 3 == n)
         if q3 == "=" then
-            -- "xx==" -- one byte; must be the final quartet and q4 must pad too
+            -- "xx==": one byte; must be the final quartet and q4 must pad too
             if not isLast or q4 ~= "=" then return nil, "bad padding" end
             local v = d1 * 262144 + d2 * 4096
             bytes[#bytes + 1] = math.floor(v / 65536)
         elseif q4 == "=" then
-            -- "xxx=" -- two bytes; must be the final quartet
+            -- "xxx=": two bytes; must be the final quartet
             if not isLast then return nil, "bad padding" end
             local d3 = B64_DEC[q3]
             if not d3 then return nil, "bad character" end
@@ -203,7 +203,7 @@ end
 --[[
     Full portrait validation: byte cap, PNG signature, exact dimensions.
     Used identically by the uploading client (instant feedback) and the
-    server (authority -- never trust the client).
+    server (authority: never trust the client).
     @return true  or  false, reason (short, for dbg; the caller words the
             player-facing line)
 ]]
@@ -322,7 +322,7 @@ end
 
 --[[
     Reduce a raw client-reported manifest table into a clean {string key ->
-    number checksum} map. Anything else in it is silently dropped -- a
+    number checksum} map. Anything else in it is silently dropped. A
     malformed manifest must never poison server state (the TICS bug #5
     lesson: their validator printed an error but FORGOT the return, and a
     nil manifest then blew up the distribution pump every 500 ms).
@@ -359,7 +359,7 @@ end
 
 --[[
     Filesystem-safe stem: ASCII [A-Za-z0-9_-] only, capped, never empty.
-    RP names carry spaces, apostrophes, and escaped diacritics -- none of
+    RP names carry spaces, apostrophes, and escaped diacritics. None of
     that may reach a file path.
 ]]
 function TAZC_AvatarIO.sanitizeName(s)

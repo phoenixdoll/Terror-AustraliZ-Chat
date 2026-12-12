@@ -1,5 +1,5 @@
 -- ============================================================================
--- TAZC_TranslateReverseParser -- Turkish morphological analyzer.
+-- TAZC_TranslateReverseParser: Turkish morphological analyzer.
 --
 -- Implements TRANSLATOR_SPEC.md section 14.2: longest-suffix-match with
 -- backtracking. For each Turkish surface token, attempt to decompose it
@@ -104,7 +104,7 @@ local function lookupTr(stem)
     if not stem or stem == "" then return nil end
     -- Use lazy lookup so users can type "icmek" for "içmek", "ogretmen"
     -- for "öğretmen", etc. The lazy flag is tracked so callers can mark
-    -- the trace, but the lookup behaviour is the same -- find the entry
+    -- the trace, but the lookup behaviour is the same: find the entry
     -- if it exists, however the diacritics are typed.
     local entry, lazy = Lexicon.lookupTurkishLazy(stem)
     if entry then
@@ -799,7 +799,7 @@ local PRONOUN_FROM_AGREEMENT = {
 --
 -- Strategy: identify the predicate (verb or copular), recover the implicit
 -- subject from agreement or use an explicit subject noun, place objects
--- before the verb in source-language order is irrelevant -- English wants
+-- before the verb in source-language order is irrelevant. English wants
 -- SVO. Articles for nouns are derived from the accusative/plural features.
 -- ---------------------------------------------------------------------------
 

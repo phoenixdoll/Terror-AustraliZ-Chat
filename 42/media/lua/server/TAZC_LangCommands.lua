@@ -1,13 +1,13 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Language Command Surface
+    Terror AustraliZ Chat. Language Command Surface
 
     Every player/admin-facing /lang subcommand, plus /lex, /comp, /forget,
     and /translate. TAZC_Lang.lua (required below) owns the language-state
     model and the render/babble engine; this module owns everything a
     person types. A handful of TAZC_Lang internals that the engine also
     still uses are reached through leading-underscore exposures on TAZC_Lang
-    rather than duplicated here -- see the "Internal contract" comments at
+    rather than duplicated here, see the "Internal contract" comments at
     each one's definition in TAZC_Lang.lua.
 
     Author: Kialae (Mongoose Server)
@@ -70,7 +70,7 @@ local dbg = TAZC_Core.debugger("LANG")
 -- typing the account username instead); otherwise matches by forename or
 -- full "Forename Surname", case-insensitive. Returns (nil, nil,
 -- "ambiguous") rather than guessing when more than one online character
--- matches -- fixes a real bug where this used to return on the FIRST
+-- matches. Fixes a real bug where this used to return on the FIRST
 -- match, silently mutating whichever character the roster iteration
 -- happened to visit first while telling the admin it affected the one
 -- they meant.
@@ -180,7 +180,7 @@ end
 -- against every known language, and sends the appropriate kind refusal
 -- itself (unknown / ambiguous) so every call site gets identical wording.
 -- Returns the resolved lowercase language name on success, or nil (a
--- refusal has already been sent -- caller should just `return`).
+-- refusal has already been sent. Caller should just `return`).
 --
 -- Wherever a language name is accepted from a player: /lang set (both
 -- self- and admin-target forms), /forget, /lang grant, /lang revoke.
@@ -218,7 +218,7 @@ end
 --
 -- runGrantNative is the single core for BOTH transports: this chat command
 -- (below, after name resolution) and TAZC_Server's GrantLanguage menu
--- command (which already holds the exact username -- no resolution needed,
+-- command (which already holds the exact username, no resolution needed,
 -- see its own comment). `target` is a raw username; the display name is
 -- looked up here via the online roster so neither caller has to carry a
 -- forename. Mirrors runResetAll's shape (admin gate lives in the shared
@@ -235,7 +235,7 @@ function TAZC_LangCommands.runGrantNative(player, target, language)
     language = resolveLanguageInput(player, language)
     if not language then return end
     if language == "english" then
-        sysMsgRed(player, "English is the universal baseline -- already known by everyone.")
+        sysMsgRed(player, "English is the universal baseline, already known by everyone.")
         return
     end
 
@@ -279,7 +279,7 @@ end
 -- ============================================================================
 -- /lang revoke <character> <language> (admin-only)
 --
--- runRevokeNative is grant's twin core -- see the comment above it.
+-- runRevokeNative is grant's twin core, see the comment above it.
 -- ============================================================================
 
 function TAZC_LangCommands.runRevokeNative(player, target, language)
@@ -292,7 +292,7 @@ function TAZC_LangCommands.runRevokeNative(player, target, language)
     language = resolveLanguageInput(player, language)
     if not language then return end
     if language == "english" then
-        sysMsgRed(player, "English cannot be revoked -- it's the universal baseline.")
+        sysMsgRed(player, "English cannot be revoked, it's the universal baseline.")
         return
     end
 
@@ -339,14 +339,14 @@ end
 --
 -- Composite wipe of a character's linguistic identity: speaking choice,
 -- all native grants, and ALL acquired vocabulary. Built for character
--- death / re-roll -- language state is per-username, so without this a
+-- death / re-roll. Language state is per-username, so without this a
 -- player's new character inherits the dead one's languages and weeks of
 -- learned words.
 --
 -- DESTRUCTIVE AND IRREVERSIBLE, so it's two-step and stateless: bare
 -- `/lang reset <char>` previews exactly what would be wiped;
 -- `/lang reset <char> confirm` executes. No pending-confirmation state
--- to leak or time out -- the confirm token is part of the command.
+-- to leak or time out. The confirm token is part of the command.
 -- ============================================================================
 
 -- Parse '<target> [confirm]' with optional quoted target. Returns
@@ -408,7 +408,7 @@ function TAZC_LangCommands.handleResetCommand(player, argString)
         TAZC_Lang._sysMsg(player, "  " .. nativeLine)
         TAZC_Lang._sysMsg(player, "  " .. acqLine)
         if speaking == "english" and #natives == 0 and #acqParts == 0 then
-            TAZC_Lang._sysMsg(player, "Nothing to wipe -- this character is already at baseline.")
+            TAZC_Lang._sysMsg(player, "Nothing to wipe, this character is already at baseline.")
             return
         end
         sysMsgRed(player, "This wipes ALL of the above, irreversibly. " ..
@@ -438,16 +438,16 @@ end
 -- Surgical cleanup for orphaned native grants: a native-language key that
 -- was registered once but has since been renamed or removed from the live
 -- registry (TAZC_LangRegistry.isKnownLanguage), left behind on a character's
--- record from before the change -- TAZC_LangRegistry.displayName already
+-- record from before the change. TAZC_LangRegistry.displayName already
 -- marks one honestly wherever it's shown ("Japonic (no longer spoken
 -- here)"), but display never deletes on its own. Unlike /lang reset (the
 -- composite wipe, which also clears orphans but only as a side effect of
--- clearing EVERYTHING), prune touches ONLY the dead key(s) -- speaking
+-- clearing EVERYTHING), prune touches ONLY the dead key(s). Speaking
 -- choice, every native grant that's still a real registered language, and
 -- all acquired vocabulary are left exactly as they were.
 --
 -- Same stateless two-step shape as /lang reset: bare preview, `confirm`
--- executes. Reuses parseResetArgs -- identical '<target> [confirm]' shape.
+-- executes. Reuses parseResetArgs. Identical '<target> [confirm]' shape.
 -- ============================================================================
 
 function TAZC_LangCommands.handlePruneCommand(player, argString)
@@ -470,7 +470,7 @@ function TAZC_LangCommands.handlePruneCommand(player, argString)
 
     if #orphans == 0 then
         TAZC_Lang._sysMsg(player, resolvedForename .. " (" .. resolvedUsername ..
-            ") carries no orphaned native languages -- nothing to prune.")
+            ") carries no orphaned native languages, nothing to prune.")
         return
     end
 
@@ -491,7 +491,7 @@ function TAZC_LangCommands.handlePruneCommand(player, argString)
         "Pruned %d orphaned native grant(s) from %s (%s): %s.",
         #pruned, resolvedForename, resolvedUsername, table.concat(pruned, ", ")))
 
-    -- Loud, ALWAYS-ON audit line -- same always-on print class as
+    -- Loud, ALWAYS-ON audit line, same always-on print class as
     -- runResetAll's [TAZC][WIPE] line: an operator must be able to
     -- answer "who pruned whom, and what was removed" with DEBUG off.
     local adminUsername = TAZC_Core.safe(function() return player:getUsername() end, "?")
@@ -504,7 +504,7 @@ function TAZC_LangCommands.handlePruneCommand(player, argString)
 end
 
 -- ============================================================================
--- /lang resetall <username> [confirm] (admin-only) -- the TOTAL wipe
+-- /lang resetall <username> [confirm] (admin-only). The TOTAL wipe
 --
 -- Everything Terror AustraliZ Chat remembers about one username, across every durable
 -- store, in one two-step command:
@@ -513,19 +513,19 @@ end
 --   TAZC_Acquisitions (TAZC_Acquisition)   every heard/acquired word, production
 --                                      practice, misheard meanings, teaching
 --                                      provenance (voices/firstVoice)
---   TAZC_Taglines     (TAZC_Server)        the bio line -- via a registered wipe
+--   TAZC_Taglines     (TAZC_Server)        the bio line, via a registered wipe
 --                                      extension (see below; wired)
---   TAZC_Avatars      (TAZC_AvatarServer)  portrait approvals/pendings -- same
+--   TAZC_Avatars      (TAZC_AvatarServer)  portrait approvals/pendings, same
 --                                      extension mechanism (wired)
---   TAZC_Hues         (TAZC_Server)        the /hue chosen name color -- same
+--   TAZC_Hues         (TAZC_Server)        the /hue chosen name color, same
 --                                      extension mechanism (wired)
 --
 -- WHY USERNAME, NOT FORENAME: /lang reset resolves forenames against the
--- online roster, which is friendly but ambiguous -- two characters can share
+-- online roster, which is friendly but ambiguous. Two characters can share
 -- a forename, and a total wipe pointed at the wrong player is unrecoverable.
 -- resetall therefore matches the USERNAME exactly (the stores' own key,
 -- case-sensitive), shows the resolved character name in the preview, and
--- works for offline usernames too -- the data outlives the character, so
+-- works for offline usernames too. The data outlives the character, so
 -- the broom must reach where the roster can't. A typo'd username has no
 -- store data behind it and is refused outright, so nothing can be lost to
 -- a slip of the finger.
@@ -559,7 +559,7 @@ local function runResetAll(player, target, confirmed)
     if not targetPlayer and inv.empty then
         sysMsgRed(player, "Terror AustraliZ Chat carries nothing under the username '" ..
             target .. "', and no one online matches it exactly. " ..
-            "(resetall matches usernames exactly -- /lang list shows them.)")
+            "(resetall matches usernames exactly; /lang list shows them.)")
         return
     end
 
@@ -573,7 +573,7 @@ local function runResetAll(player, target, confirmed)
             TAZC_Lang._sysMsg(player, "  " .. line)
         end
         if inv.empty then
-            TAZC_Lang._sysMsg(player, "Nothing to wipe -- Terror AustraliZ Chat carries nothing for them.")
+            TAZC_Lang._sysMsg(player, "Nothing to wipe, Terror AustraliZ Chat carries nothing for them.")
             return
         end
         sysMsgRed(player, "This erases everything above, irreversibly. " ..
@@ -582,7 +582,7 @@ local function runResetAll(player, target, confirmed)
     end
 
     if inv.empty then
-        TAZC_Lang._sysMsg(player, "Nothing to wipe -- Terror AustraliZ Chat already carries nothing for " .. who .. ".")
+        TAZC_Lang._sysMsg(player, "Nothing to wipe, Terror AustraliZ Chat already carries nothing for " .. who .. ".")
         return
     end
 
@@ -612,7 +612,7 @@ local function runResetAll(player, target, confirmed)
     table.sort(extsFailed)
     TAZC_Lang._traceUsers[target] = nil                                 -- session: trace opt-in
 
-    -- Loud, ALWAYS-ON audit line -- same always-on print class as
+    -- Loud, ALWAYS-ON audit line, same always-on print class as
     -- TAZC_Persist's corruption warnings. An operator must be able to answer
     -- "who wiped whom, and what was lost" with DEBUG off.
     local adminUsername = TAZC_Core.safe(function() return player:getUsername() end, "?")
@@ -656,7 +656,7 @@ end
 -- MENU TRANSPORT for the total wipe
 --
 -- The admin context menu (client/TAZC_LangAdmin) reaches resetall through its
--- own client command on its own module name -- TAZC_Server's dispatch stays
+-- own client command on its own module name. TAZC_Server's dispatch stays
 -- untouched (its OnClientCommand listener returns early on foreign module
 -- names). The admin gate and every validation live in runResetAll; this
 -- listener only shapes the args, exactly as cautiously as TAZC_Server's
@@ -685,7 +685,7 @@ end)
 -- A player lets go of a language they've been learning: wipes THEIR OWN
 -- acquired vocabulary and exposure for that one language, and nothing else.
 -- Built for re-rolled characters who inherited an old life's words (see
--- TAZC_Lang.handleFreshCharacter), but open to anyone -- it only ever acts on
+-- TAZC_Lang.handleFreshCharacter), but open to anyone. It only ever acts on
 -- the caller. Speaking choice and native grants are untouched (those are
 -- /lang's to manage).
 --
@@ -720,11 +720,11 @@ function TAZC_LangCommands.handleForgetCommand(player, argString)
     if not lang then return end
     local displayLang = TAZC_Lang._describeLang(lang)
     if lang == "english" then
-        sysMsgRed(player, "English is the universal baseline -- it can't be forgotten.")
+        sysMsgRed(player, "English is the universal baseline, it can't be forgotten.")
         return
     end
     if TAZC_Lang.isNative(username, lang) then
-        sysMsgRed(player, displayLang .. " is your native tongue -- it isn't yours to forget.")
+        sysMsgRed(player, displayLang .. " is your native tongue, it isn't yours to forget.")
         return
     end
 
@@ -746,9 +746,9 @@ function TAZC_LangCommands.handleForgetCommand(player, argString)
 
     if not confirmed then
         TAZC_Lang._sysMsg(player, string.format(
-            "Forgetting %s: %d word(s) you've made your own, %d heard in all -- every one of them would fade.",
+            "Forgetting %s: %d word(s) you've made your own, %d heard in all. Every one of them would fade.",
             displayLang, acquiredN, tracked))
-        sysMsgRed(player, "Gone is gone -- there's no earning them back but the long way. " ..
+        sysMsgRed(player, "Gone is gone. There's no earning them back but the long way. " ..
             "To let " .. displayLang .. " go: /forget " .. lang .. " confirm")
         return
     end
@@ -759,7 +759,7 @@ function TAZC_LangCommands.handleForgetCommand(player, argString)
     if wiped then TAZC_Acquisition.flushNow() end
     sysMsgGreen(player, displayLang .. " slips away. The words of that life are gone.")
     if TAZC_Lang.getLanguage(username) == lang then
-        TAZC_Lang._sysMsg(player, "You're still set to speak it -- /lang english if you'd rather not.")
+        TAZC_Lang._sysMsg(player, "You're still set to speak it. /lang english if you'd rather not.")
     end
     dbg("handleForgetCommand: %s forgot %s (wiped=%s, tracked=%d)",
         username, lang, tostring(wiped), tracked)
@@ -798,7 +798,7 @@ function TAZC_LangCommands.handleListCommand(player)
     table.sort(usernames)
 
     if #usernames == 0 then
-        TAZC_Lang._sysMsg(player, "No language assignments yet -- everyone is at the English baseline.")
+        TAZC_Lang._sysMsg(player, "No language assignments yet, everyone is at the English baseline.")
         return
     end
 
@@ -817,7 +817,7 @@ function TAZC_LangCommands.handleListCommand(player)
         local nativeStr = (#natives > 0) and (" | native: " .. table.concat(natives, ", ")) or ""
         local onlineStr = onlineForename[username]
             and (" [online: " .. onlineForename[username] .. "]") or ""
-        TAZC_Lang._sysMsg(player, string.format("  %s -- speaking %s%s%s",
+        TAZC_Lang._sysMsg(player, string.format("  %s: speaking %s%s%s",
             username, speaking, nativeStr, onlineStr))
     end
 end
@@ -856,7 +856,7 @@ function TAZC_LangCommands.handleSetCommand(player, argString)
             local rest = argString:match("^%s*%S+%s*(.*)$") or ""
             return TAZC_LangCommands.handleResetAllCommand(player, rest)
         elseif lower == "forget" then
-            -- Self-serve twin of /forget -- same handler, same two-step.
+            -- Self-serve twin of /forget, same handler, same two-step.
             local rest = argString:match("^%s*%S+%s*(.*)$") or ""
             return TAZC_LangCommands.handleForgetCommand(player, rest)
         elseif lower == "list" then
@@ -889,7 +889,7 @@ function TAZC_LangCommands.handleSetCommand(player, argString)
         else
             local displaySpeaking = TAZC_Lang._describeLang(speaking)
             local fluency = TAZC_Lang.isNative(senderUsername, speaking)
-                and "native" or "learner -- your words will come out broken until you've picked up more of the language"
+                and "native" or "learner: your words will come out broken until you've picked up more of the language"
             speakingLine = "You're speaking " .. displaySpeaking .. " (" .. fluency .. ")."
         end
         TAZC_Lang._sysMsg(player, speakingLine, {140, 200, 220})
@@ -902,7 +902,7 @@ function TAZC_LangCommands.handleSetCommand(player, argString)
             ". Use /comp for comprehension estimates.")
 
         -- E3: previous language (what /ll switches back to), plain and
-        -- either way -- always answered, never a silent gap.
+        -- either way, always answered, never a silent gap.
         local previous = TAZC_Lang.getPreviousLanguage(senderUsername)
         if previous then
             TAZC_Lang._sysMsg(player, "Previous: " .. TAZC_Lang._describeLang(previous) .. ".")
@@ -915,7 +915,7 @@ function TAZC_LangCommands.handleSetCommand(player, argString)
             or  ("Switch: /lang <" .. table.concat(TAZC_LangRegistry.listLanguages(), "|") .. ">")
         TAZC_Lang._sysMsg(player, usage)
         TAZC_Lang._sysMsg(player, "Let a language you've been learning go: /forget <language>")
-        -- E3/E2 hint: plain, one line, no flourish -- the shortcuts teach
+        -- E3/E2 hint: plain, one line, no flourish. The shortcuts teach
         -- themselves from here rather than needing to be discovered.
         TAZC_Lang._sysMsg(player, "Tip: /ll switches back to your previous language. " ..
             "@<language> at the start of a message speaks just that one line in " ..
@@ -927,7 +927,7 @@ function TAZC_LangCommands.handleSetCommand(player, argString)
     if not language then return end
     -- ASL toggle (the first per-language one): checked live, not through
     -- the boot-time cache, so a server operator flipping it mid-session
-    -- takes effect immediately. ASL stays registered either way -- this
+    -- takes effect immediately. ASL stays registered either way. This
     -- only gates picking it as a speaking language, same "inert, not
     -- unregistered" shape as Terror AustraliZ Chat.LanguagesEnabled above it.
     if language == "asl" and TAZC_Config.liveSandbox("ASLEnabled", true) == false then
@@ -959,8 +959,8 @@ function TAZC_LangCommands.handleSetCommand(player, argString)
     local nativeNote = ""
     if language ~= "english" and not TAZC_Lang.isNative(targetUsername, language) then
         nativeNote = targetDisplay
-            and " (learner -- their words will come out broken until they've picked up more of the language)"
-            or  " (learner -- your words will come out broken until you've picked up more of the language)"
+            and " (learner: their words will come out broken until they've picked up more of the language)"
+            or  " (learner: your words will come out broken until you've picked up more of the language)"
     end
     local confirmMsg = targetDisplay
         and (targetDisplay .. " is now speaking " .. displayLang .. nativeNote .. ".")
@@ -977,8 +977,8 @@ end
 --
 -- The alt-tab: most bilingual RP bounces between exactly two languages, and
 -- typing "/lang french" every time gets exhausting. /ll re-sets whatever
--- TAZC_Lang.getPreviousLanguage reports -- which TAZC_Lang.setLanguage itself
--- keeps current on every REAL change (see its own comment) -- so calling
+-- TAZC_Lang.getPreviousLanguage reports, which TAZC_Lang.setLanguage itself
+-- keeps current on every REAL change (see its own comment), so calling
 -- /ll again immediately swaps back, a genuine two-way toggle with no extra
 -- bookkeeping here.
 --
@@ -993,13 +993,13 @@ function TAZC_LangCommands.handleToggleLastCommand(player, _argString)
 
     local previous = TAZC_Lang.getPreviousLanguage(username)
     if not previous then
-        TAZC_Lang._sysMsg(player, "You don't have a previous language to switch back to yet -- " ..
+        TAZC_Lang._sysMsg(player, "You don't have a previous language to switch back to yet. " ..
             "/ll remembers whatever you were speaking before your current language.")
         return
     end
 
     -- `previous` was only ever recorded by a prior successful setLanguage,
-    -- so it's a real registered language -- but a server operator could
+    -- so it's a real registered language, but a server operator could
     -- have live-disabled it (ASL) since then. Same guard handleSetCommand
     -- applies before calling into TAZC_Lang.setLanguage.
     if not TAZC_Lang.isSelectableLanguage(previous) then
@@ -1012,7 +1012,7 @@ function TAZC_LangCommands.handleToggleLastCommand(player, _argString)
     local displayLang = TAZC_Lang._describeLang(previous)
     local nativeNote = ""
     if previous ~= "english" and not TAZC_Lang.isNative(username, previous) then
-        nativeNote = " (learner -- your words will come out broken until you've picked up more of the language)"
+        nativeNote = " (learner: your words will come out broken until you've picked up more of the language)"
     end
     sysMsgGreen(player, "Switched back to " .. displayLang .. nativeNote .. ".")
 
@@ -1036,7 +1036,7 @@ local function listAcquiredForLang(username, sourceLang)
     local palette = TAZC_LangRegistry.getPalette(sourceLang)
     if not palette then return {}, 0, 0 end
 
-    -- l2_lower -> primary L1 alias -- TAZC_Resolve.reverseLexL1 exists for
+    -- l2_lower -> primary L1 alias. TAZC_Resolve.reverseLexL1 exists for
     -- exactly this display purpose (same tie-break as reverseLex: sorted
     -- concept ids, first writer wins). reverseLexAll additionally surfaces
     -- every sense a conflated form carries (below).
@@ -1057,7 +1057,7 @@ local function listAcquiredForLang(username, sourceLang)
     local familyCloseness = TAZC_Acquisition.familyClosenessForLang(sourceLang)
     local all = TAZC_Acquisition.getAllTokens(username, sourceLang)
     for token, exp in pairs(all) do
-        -- The explicit acquired flag is the authority here -- the same one
+        -- The explicit acquired flag is the authority here. The same one
         -- the render and /comp consult. Recomputing the raw probability
         -- used to hide words earned through teaching or form migration
         -- whose count sat below the statistical threshold: a word earned
@@ -1089,7 +1089,7 @@ local function listAcquiredForLang(username, sourceLang)
                     end
                 end
                 if l1 then
-                    -- Qualitative state for display (fresh/familiar) -- the
+                    -- Qualitative state for display (fresh/familiar). The
                     -- same classifier the render uses. Raw counts aren't
                     -- surfaced to players here.
                     local rank = rankMap and rankMap[token:lower()] or nil
@@ -1133,7 +1133,7 @@ function TAZC_LangCommands.handleLexCommand(player, argString)
 
     if arg then
         local lang = arg:lower()
-        -- v8.16.1: /lex trace -- toggle the per-utterance acquisition trace.
+        -- v8.16.1: /lex trace. Toggle the per-utterance acquisition trace.
         -- Admin-only (it reveals raw mechanics numbers). Used to also allow
         -- self-serve under the "test" acquisition profile; that profile was
         -- stripped from the stable cut (AcquisitionTestMode removed this
@@ -1144,7 +1144,7 @@ function TAZC_LangCommands.handleLexCommand(player, argString)
             TAZC_Lang._traceUsers[username] = not TAZC_Lang._traceUsers[username] or nil
             sendServerCommand(player, "TAZC", "SystemMessage", {
                 message = TAZC_Lang._traceUsers[username]
-                    and "Acquisition trace ON -- every utterance you hear reports what registered."
+                    and "Acquisition trace ON: every utterance you hear reports what registered."
                     or "Acquisition trace off.",
                 color = {120, 180, 180},
             })
@@ -1156,7 +1156,7 @@ function TAZC_LangCommands.handleLexCommand(player, argString)
         end
         if lang == "english" then
             sendServerCommand(player, "TAZC", "SystemMessage", {
-                message = "English is the baseline -- natively known by everyone.",
+                message = "English is the baseline, natively known by everyone.",
                 color = {200, 200, 200},
             })
             return
@@ -1164,11 +1164,11 @@ function TAZC_LangCommands.handleLexCommand(player, argString)
 
         local displayLang = TAZC_Lang._describeLang(lang)
 
-        -- Native? Short-circuit with a different shape -- no acquisition tracking
+        -- Native? Short-circuit with a different shape, no acquisition tracking
         -- for native languages.
         if TAZC_Lang.isNative(username, lang) then
             sendServerCommand(player, "TAZC", "SystemMessage", {
-                message = string.format("%s: you natively speak this -- full fluency, no acquisition tracking.", displayLang),
+                message = string.format("%s: you natively speak this, full fluency, no acquisition tracking.", displayLang),
                 color = TAZC_Core.Colors.SOFT_PURPLE,
             })
             return
@@ -1176,7 +1176,7 @@ function TAZC_LangCommands.handleLexCommand(player, argString)
 
         local acquired, count, lexSize = listAcquiredForLang(username, lang)
 
-        -- Comprehension percentage (inline -- saves a separate /comp).
+        -- Comprehension percentage (inline. Saves a separate /comp).
         local palette = TAZC_LangRegistry.getPalette(lang)
         local pct = palette
             and TAZC_Acquisition.estimateComprehension(username, lang, palette) or 0
@@ -1229,7 +1229,7 @@ function TAZC_LangCommands.handleLexCommand(player, argString)
         end
 
         -- Near-acquisition: words the player is CLOSE to acquiring but
-        -- hasn't crossed yet. Shows L2 forms only -- no L1 gloss, because
+        -- hasn't crossed yet. Shows L2 forms only, no L1 gloss, because
         -- the player should discover the meaning through exposure, not by
         -- reading /lex. Limited to 5 words, sorted by proximity (closest
         -- to acquisition first). Only shown if any exist.
@@ -1290,7 +1290,7 @@ function TAZC_LangCommands.handleLexCommand(player, argString)
 
     -- Native section.
     if #nativeList == 1 then
-        -- Only English -- common case for new players.
+        -- Only English. Common case for new players.
         sendServerCommand(player, "TAZC", "SystemMessage", {
             message = "  Native: English",
             color = TAZC_Core.Colors.SOFT_PURPLE,
@@ -1361,7 +1361,7 @@ end
 -- /comp COMMAND
 -- 
 -- Estimate the player's comprehension percentage for one or all languages.
--- Computed from acquired count / dictionary size -- a rough proxy, not a true
+-- Computed from acquired count / dictionary size. A rough proxy, not a true
 -- fluency metric. Useful for the player to gauge progress.
 -- 
 -- Usage:
@@ -1481,7 +1481,7 @@ function TAZC_LangCommands.handleTranslateCommand(player, argString)
         print(string.format(
             "[TAZC][ERROR] /translate: TAZC_Translate module unavailable: %s",
             tostring(TAZC_Translate)))
-        sysMsgRed(player, "The translator isn't working right now -- let an admin know.")
+        sysMsgRed(player, "The translator isn't working right now, let an admin know.")
         return
     end
 

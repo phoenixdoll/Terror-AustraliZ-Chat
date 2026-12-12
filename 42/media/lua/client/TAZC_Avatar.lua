@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Avatar Client Manager
+    Terror AustraliZ Chat: Avatar Client Manager
 
     Client side of the custom speech-bubble portrait system: cache, network,
     textures, and the context-menu entry points. The window UI lives in
@@ -9,9 +9,9 @@
 
     HOW A PORTRAIT GETS IN (there is no file picker in PZ Lua):
     the player drops a 60x80 PNG into a request folder this module
-    pre-creates under Zomboid/Lua --
+    pre-creates under Zomboid/Lua:
         TAZC/avatars/<server>/request/avatar.png
-    -- then right-clicks their own character -> "Choose Chat Avatar...".
+    then right-clicks their own character -> "Choose Chat Avatar...".
     (Context-menu registration follows TAZC_Bio's OnFillWorldObjectContextMenu
     pattern; a /avatar command may follow in a later pass.)
 
@@ -19,12 +19,12 @@
     are byte-written as PNGs under TAZC/avatars/<server>/ and loaded
     with getTextureFromSaveDir. A small JSON manifest remembers what we hold
     so the join-time Manifest handshake only pulls what changed. The
-    manifest is a disposable cache -- deliberately NOT A/B (corruption just
+    manifest is a disposable cache, deliberately NOT A/B (corruption just
     means "start empty and re-sync"); TAZC_Persist's crash-safety is reserved
     for the server's irreplaceable store.
 
     ANONYMITY LAW (headline mechanic): this module only stores and serves
-    textures. The render gate lives in TAZC_Bubble -- a masked or distant
+    textures. The render gate lives in TAZC_Bubble; a masked or distant
     speaker never shows a custom portrait, because a portrait fingerprints
     a player harder than a name. Unapproved (pending) portraits are served
     only for the local player's own key.
@@ -45,7 +45,7 @@ local dbg = TAZC_Core.debugger("AVATAR")
 local TAZC_Avatar = {}
 
 -- ============================================================================
--- SMALL SAFETY HELPERS -- nil-is-failure contract; see TAZC_Core.safeGet/
+-- SMALL SAFETY HELPERS: nil-is-failure contract; see TAZC_Core.safeGet/
 -- safeExec for why that differs from TAZC_Core.safe. Kept under this file's
 -- own names since every call site here already uses them.
 -- ============================================================================
@@ -96,7 +96,7 @@ end
 
 local function getServerKey()
     if state.serverKey then return state.serverKey end
-    -- B41/B42: getServerIP() on a client -- live-verify; fall back to a
+    -- B41/B42: getServerIP() on a client, live-verify; fall back to a
     -- shared "default" folder if absent (SP, or API drift).
     local ip = TAZC_Core.safe(function() return getServerIP() end, nil)
     state.serverKey = TAZC_AvatarIO.sanitizeName(ip or "default")
@@ -130,7 +130,7 @@ end
 
 --[[
     Read a whole file as a byte table, capped at maxBytes+1 (one over the
-    cap is enough to know it's oversized -- never slurp megabytes of a
+    cap is enough to know it's oversized; never slurp megabytes of a
     hostile file into RAM).
     @return bytes|nil, overflowed
 ]]
@@ -142,7 +142,7 @@ local function readBytesFile(relPath, maxBytes)
     local overflow = false
 
     -- Preferred: a clean bounded loop via the Java stream's available()
-    -- (reflective call -- B42 live-verify). Only trusted when positive: a
+    -- (reflective call, B42 live-verify). Only trusted when positive: a
     -- spurious 0 from some stream impls must not misreport a real file as
     -- missing, so 0/nil falls through to the EOF loop.
     local avail = TAZC_Core.safe(function() return fileIn:available() end, nil)
@@ -159,7 +159,7 @@ local function readBytesFile(relPath, maxBytes)
         end)
     else
         -- EOF loop: readUnsignedByte at end-of-file either returns nil
-        -- (Kahlua swallows the Java EOFException) or throws -- the pcall
+        -- (Kahlua swallows the Java EOFException) or throws; the pcall
         -- treats either as end-of-data. B41/B42 semantics: live-verify.
         pcall(function()
             while true do
@@ -335,7 +335,7 @@ local function loadTexture(file)
     -- Architecturally parked, not just unverified: getTextureFromSaveDir
     -- only ever reads from Zomboid/Saves/... (rejects '..'), but this
     -- file's own writers (getFileOutput/getFileWriter, see baseDir() below)
-    -- root at Zomboid/Lua/... and reject '..' too -- no bridge, no
+    -- root at Zomboid/Lua/... and reject '..' too; no bridge, no
     -- bytes-to-texture API either way. That needs a TIS Java-side change;
     -- nothing in Lua can fix it. See docs/ARCHITECTURE.md's Engine-wall
     -- note for the full case.
@@ -352,7 +352,7 @@ local function forgetTexture(file)
     state.textures[file] = nil
     if tex then
         -- B41/B42: Texture.reload(name) busts the engine texture cache when
-        -- a file changes under the same name -- live-verify.
+        -- a file changes under the same name; live-verify.
         TAZC_Core.safe(function() Texture.reload(tex:getName()) end, nil)
     end
 end
@@ -391,7 +391,7 @@ function TAZC_Avatar.getTextureFor(username, forename, surname)
 end
 
 --[[
-    PUBLIC: convenience wrapper for TAZC_Bubble -- pulls the speaker's
+    PUBLIC: convenience wrapper for TAZC_Bubble; pulls the speaker's
     identity off the player object itself. Never errors; nil means
     "no portrait, use the 3D model".
 ]]
@@ -402,7 +402,7 @@ function TAZC_Avatar.getTextureForPlayer(player)
 end
 
 -- Window-only accessor: a pending texture regardless of ownership, for the
--- moderation queue. NEVER call this from bubble/nameplate render paths --
+-- moderation queue. NEVER call this from bubble/nameplate render paths;
 -- the ownership gate in getTextureFor is part of the approval mechanic.
 function TAZC_Avatar.getPendingTexture(key)
     ensureLoaded()
@@ -455,7 +455,7 @@ local function onAvatarPut(args)
     local pending = args.pending == true
 
     -- Reassemble. A mismatched total/checksum on the same key means a new
-    -- transfer superseded this one -- start over.
+    -- transfer superseded this one; start over.
     local inboxKey = key .. (pending and "|P" or "|A")
     local asm = state.inbox[inboxKey]
     if asm and (asm.checksum ~= args.checksum or asm.total ~= args.total) then
@@ -647,7 +647,7 @@ end
 --[[
     Force-create the request directory. The PZ Lua API has no mkdir; writing
     a file creates the intermediate directories as a side effect (the
-    junk-file trick -- B42 live-verify), so we leave a friendly note there.
+    junk-file trick, B42 live-verify), so we leave a friendly note there.
 ]]
 function TAZC_Avatar.ensureRequestDir()
     if state.requestDirMade then return end

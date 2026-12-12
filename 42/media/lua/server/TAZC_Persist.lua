@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat -- Crash-Safe Persistence Layer (A/B generation slots)
+    Terror AustraliZ Chat: Crash-Safe Persistence Layer (A/B generation slots)
 
     THE PROBLEM THIS SOLVES
     -----------------------
@@ -8,7 +8,7 @@
     no delete, so a classic atomic write (write tmp, fsync, rename over the
     target) is impossible. Writing a save file in place means a crash
     mid-write truncates the ONLY copy; on the next boot the decode fails
-    and the loader "starts empty" -- for the acquisition DB that is weeks
+    and the loader "starts empty": for the acquisition DB that is weeks
     of accumulated player vocabulary silently wiped.
 
     THE SCHEME
@@ -22,8 +22,8 @@
     The loader reads both slots and returns the payload of the highest
     valid generation. A torn write can corrupt at most the slot being
     written; the other slot still holds the previous good generation, so
-    the worst case is losing one flush interval -- the same exposure the
-    dirty-flag design already accepts -- instead of everything.
+    the worst case is losing one flush interval (the same exposure the
+    dirty-flag design already accepts) instead of everything.
 
     Each write is read back and byte-compared against what was intended
     (catches disk-full truncation and silent write failures). On verify
@@ -33,7 +33,7 @@
     WHY .txt AND NOT .json (fixed 2026-09-17)
     ------------------------------------------
     Slots were originally named <name>_a.json/_b.json. B42.20 only permits
-    Lua writers to create ini/cfg/txt/log files -- getFileWriter silently
+    Lua writers to create ini/cfg/txt/log files; getFileWriter silently
     returned nil for every .json write, every session, for every store on
     this layer (Notes, Taglines, Hues, Acquisitions, language data, ...).
     Renamed the writable slots to .txt (content is still JSON, only the
@@ -46,7 +46,7 @@
     ----------------
     Two layers, checked in order, both read-only (never written again once
     a store is on the .txt slots above):
-      1. The old .json-named A/B slots from before the extension fix --
+      1. The old .json-named A/B slots from before the extension fix:
          same generation-envelope format, just the wrong extension.
       2. Stores created even earlier than the A/B layer used a single
          <legacyFile>. If nothing is found in either A/B scheme, the
@@ -54,7 +54,7 @@
 
     CORRUPTION POLICY
     -----------------
-    Corruption events print ALWAYS-ON console warnings (not dbg) -- a
+    Corruption events print ALWAYS-ON console warnings (not dbg); a
     server operator must see them with DEBUG off. If BOTH slots are
     corrupt, writes are pinned to slot A for the rest of the session so
     slot B is preserved for post-mortem inspection (we cannot copy or
@@ -77,7 +77,7 @@ local ENVELOPE_MARK = 1  -- bump only if the envelope shape itself changes
 local function warn(fmt, ...)
     -- Always-on, never in the happy path: corruption (bad slot data), IO
     -- failure (a read/write call erroring), or a caller-contract violation
-    -- (save() before load(), a non-table payload, a throwing validate) --
+    -- (save() before load(), a non-table payload, a throwing validate):
     -- three categories, never boot/runtime log noise.
     print("[TAZC][PERSIST] WARNING: " .. string.format(fmt, ...))
 end
@@ -114,17 +114,17 @@ end
 -- for every error() call regardless of whether pcall catches it, so routing
 -- an expected/recoverable failure (a transient nil from getFileWriter)
 -- through error() turns one log line into ~35 lines of noise. Only genuine
--- write/close exceptions -- which should be rare -- still go through
+-- write/close exceptions (which should be rare) still go through
 -- safeExec and get the full trace, which is useful there.
 --
 -- RESOLVED 2026-09-17: root cause was the target file's EXTENSION, not
 -- create-vs-append mode. B42.20 only permits Lua writers to create
--- ini/cfg/txt/log files -- every `.json` write here returned a nil writer,
+-- ini/cfg/txt/log files: every `.json` write here returned a nil writer,
 -- every `.txt` write (outbox.txt/inbox.txt, same server) succeeded. The
 -- seed-then-retry workaround this function used to carry (open once in
 -- append mode to force creation, then retry the truncating open) was built
 -- on a since-disproven theory and is no longer needed now that Store's
--- slot files are named `.txt` -- see TAZC_Persist.open below.
+-- slot files are named `.txt`; see TAZC_Persist.open below.
 local function writeAll(fileName, content)
     local writer = getFileWriter(fileName, true, false)
     if not writer then
@@ -196,7 +196,7 @@ function TAZC_Persist.open(spec)
     local self = setmetatable({}, Store)
     self.name      = spec.name
     self.slotFiles = { a = spec.name .. "_a.txt", b = spec.name .. "_b.txt" }
-    -- Old .json-named A/B slots, read-only migration source -- see the
+    -- Old .json-named A/B slots, read-only migration source; see the
     -- "WHY .txt AND NOT .json" note at the top of this file. Derived
     -- automatically from spec.name; callers don't need to pass anything.
     self.legacyABFiles = { a = spec.name .. "_a.json", b = spec.name .. "_b.json" }
@@ -288,7 +288,7 @@ function Store:load()
     -- Legacy fallback, layer 1: the old .json-named A/B slots (before the
     -- .txt extension fix). Same generation-envelope format and winner-
     -- picking logic as the .txt slots above, just a different pair of
-    -- filenames. Read-only -- never written again once this store is on
+    -- filenames. Read-only; never written again once this store is on
     -- the .txt slots. Checked before the single-legacy-file fallback below
     -- since it's a richer migration source (full A/B generation history,
     -- not just one snapshot).
@@ -312,7 +312,7 @@ function Store:load()
         if legacyABWinner then
             dbg("store '%s': migrating from legacy .json slot %s ('%s') to .txt slots",
                 self.name, legacyABWinner:upper(), self.legacyABFiles[legacyABWinner])
-            -- lastGen/nextSlot stay at their defaults (0 / "a") -- the .txt
+            -- lastGen/nextSlot stay at their defaults (0 / "a"); the .txt
             -- slots are a fresh generation sequence, decoupled from the old
             -- .json slot's numbering.
             return legacyABEnv[legacyABWinner].data, "legacy-json-" .. legacyABWinner
@@ -330,7 +330,7 @@ function Store:load()
                   and (not self.validate or self.validate(parsed)) then
                 local source = (corrupt.a or corrupt.b) and "legacy-recovery" or "legacy"
                 if source == "legacy-recovery" then
-                    warn("store '%s': falling back to legacy file '%s' -- this is a " ..
+                    warn("store '%s': falling back to legacy file '%s'; this is a " ..
                          "PRE-MIGRATION snapshot and may be stale.",
                         self.name, self.legacy)
                 else
@@ -398,7 +398,7 @@ function Store:save(data)
     -- string values escape \n as \\n, so TAZC_Json output round-trips exactly.
     local readBack = readAll(target)
     if readBack ~= encoded then
-        warn("store '%s': read-back verify FAILED for slot %s ('%s') -- " ..
+        warn("store '%s': read-back verify FAILED for slot %s ('%s'): " ..
              "written %d chars, read %s. Slot pointer not advanced; " ..
              "the other slot still holds generation %d.",
             self.name, self.nextSlot:upper(), target, #encoded,

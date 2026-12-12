@@ -1,5 +1,5 @@
 -- TAZC_Babble palette: ASL (American Sign Language)
--- Signed modality (R-A1) -- not a spoken palette in a costume. No onset/
+-- Signed modality (R-A1): not a spoken palette in a costume. No onset/
 -- nucleus/coda/functionWord pools: there is no phonetic surface to babble.
 -- The babble-equivalent pool is `gestures` (gesture-prose fragments, seeded
 -- for stability the same way TAZC_Babble seeds its own picks); comprehension
@@ -9,12 +9,12 @@
 -- GLOSS CONVENTION: `lex[CONCEPT_ID] = { l2 = lowercase(CONCEPT_ID) }`.
 -- Glossing a sign as its nearest English word in capitals (WATER, GATE,
 -- DANGER, ...) IS the real, standard ASL transcription convention, and
--- TAZC_Concepts' IDs already are that word -- the UPPERCASE display happens
+-- TAZC_Concepts' IDs already are that word. The UPPERCASE display happens
 -- at render time (server/TAZC_Lang.lua's signed reinforcement), not in the
 -- stored form. Every acquisition/teaching/zipf lookup in this codebase
 -- (TAZC_Acquisition token keys, TAZC_Resolve.reverseLex, TAZC_Teaching's
 -- dictionary compare) keys off palette.lex forms VERBATIM with no internal
--- case-folding -- every spoken palette's forms happen to already be
+-- case-folding. Every spoken palette's forms happen to already be
 -- lowercase, so this has never surfaced before. Storing ASL's forms
 -- lowercase too keeps that implicit contract intact instead of splitting
 -- "water" (spoken-style lowercase keys elsewhere) from "WATER" (a
@@ -22,7 +22,7 @@
 -- Programmatic generation (rather than a hand-typed table) means every
 -- concept TAZC_Concepts knows about gets a citation-form gloss with zero
 -- transcription risk. IDs carrying a disambiguation suffix (CLEAN_ADJ,
--- split IDs, etc.) are skipped -- the suffix isn't a real gloss token;
+-- split IDs, etc.) are skipped: the suffix isn't a real gloss token;
 -- TAZC_Resolve's parent walk still reaches the base concept's gloss for those.
 --
 -- No zipf: v1 has no sourced ASL sign-frequency corpus (the spoken palettes'
@@ -32,14 +32,14 @@
 
 local Concepts = require("TAZC_Concepts")
 
--- m2: a small, hand-curated override for the worst mechanical glosses --
+-- m2: a small, hand-curated override for the worst mechanical glosses:
 -- concept IDs whose own concept-tree ID reads as an awkward abstract-noun
 -- or archaic form next to the natural word a fluent signer would actually
 -- choose (data/concepts.tsv's own `en` aliases, not the ID, carry the
 -- natural word). Deliberately tiny: mechanical ID-as-gloss generation
 -- stays the base for the other ~500+ concepts; this only touches the
 -- handful worth hand-fixing.
---   KIN        -> FAMILY   (KIN's own alias is "family,relative" --
+--   KIN        -> FAMILY   (KIN's own alias is "family,relative";
 --                            "kin" is archaic/uncommon next to "family")
 --   SADNESS    -> SAD      (abstract noun vs. the plain adjective form)
 --   LONELINESS -> LONELY   (same abstract-noun-vs-adjective mismatch)
@@ -62,14 +62,14 @@ end
 
 local asl = {
     name        = "ASL",
-    -- Display override: ASL is an acronym, not a word -- the registry's
+    -- Display override: ASL is an acronym, not a word. The registry's
     -- default Title-Case ("Asl") would mangle it. See TAZC_LangRegistry's
     -- DISPLAY NAME section.
     displayName = "ASL",
     modality    = "signed",
     family      = "signed",
 
-    -- Gesture-prose pool -- the surface a non-signer (or an unacquired
+    -- Gesture-prose pool. The surface a non-signer (or an unacquired
     -- concept, for a learner) actually perceives: a description of hand
     -- shape and movement, never the meaning. One fragment stands in for one
     -- source word, picked deterministically (stable per receiver, like
@@ -107,14 +107,14 @@ local asl = {
     -- sign in their life. True to real ASL iconicity; merciful to
     -- strangers; capped at eight so ASL stays a language, not mime.
     iconic = {
-        EAT    = "a flat hand tips toward the mouth -- eating?",
-        DRINK  = "a curled hand tips back like a cup -- drinking?",
-        COME   = "a finger beckons inward -- come here?",
-        GO     = "a flat hand flicks forward and away -- go?",
-        YOU    = "a finger points outward, right at you -- you?",
-        I      = "a finger taps the chest -- me?",
-        STOP   = "one hand chops flat against the other -- stop?",
-        DANGER = "thumbs jab upward from the chest, sharp -- danger?",
+        EAT    = "a flat hand tips toward the mouth (eating?)",
+        DRINK  = "a curled hand tips back like a cup (drinking?)",
+        COME   = "a finger beckons inward (come here?)",
+        GO     = "a flat hand flicks forward and away (go?)",
+        YOU    = "a finger points outward, right at you (you?)",
+        I      = "a finger taps the chest (me?)",
+        STOP   = "one hand chops flat against the other (stop?)",
+        DANGER = "thumbs jab upward from the chest, sharp (danger?)",
     },
 
     -- Concept -> gloss. See file header for the generation rule.
@@ -124,7 +124,7 @@ local asl = {
 }
 
 -- Self-register with the language system, same single touchpoint every
--- other palette uses -- TAZC_Lang doesn't need to know ASL exists.
+-- other palette uses. TAZC_Lang doesn't need to know ASL exists.
 require("TAZC_LangRegistry").register("asl", asl)
 
 return asl

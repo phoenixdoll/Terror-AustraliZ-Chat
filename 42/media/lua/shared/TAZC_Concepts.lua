@@ -1,4 +1,4 @@
--- TAZC_Concepts -- Tier 1 universal concept table for concept-tree architecture.
+-- TAZC_Concepts: Tier 1 universal concept table for concept-tree architecture.
 --
 -- =============================================================================
 -- WHAT THIS IS
@@ -19,7 +19,7 @@
 -- =============================================================================
 -- WHY THIS MATTERS
 -- =============================================================================
--- Pre-pivot, every palette redeclared its own L1->L2 dictionary -- that
+-- Pre-pivot, every palette redeclared its own L1->L2 dictionary; that
 -- "water" is the universal concept WATER lived only in author convention.
 -- The concept tree makes universality explicit: palettes lexicalize a shared
 -- concept space, resolution walks the tree for a fallback when a palette
@@ -29,9 +29,9 @@
 -- =============================================================================
 -- PUBLIC API
 -- =============================================================================
---   M.MAX_WALK_DEPTH                   -- cap on parent walk depth
---   M.concepts                         -- the raw table (read-only by convention)
---   M.lexicalSets                      -- semantic sets (data-sourced from TSV)
+--   M.MAX_WALK_DEPTH                   : cap on parent walk depth
+--   M.concepts                         : the raw table (read-only by convention)
+--   M.lexicalSets                      : semantic sets (data-sourced from TSV)
 --
 --   M.get(id)                  -> entry|nil       fetch by ID
 --   M.has(id)                  -> bool            existence check
@@ -62,7 +62,7 @@ M.MAX_WALK_DEPTH = 5
 -- =============================================================================
 -- Entry shape:
 --   ID = { tier = N, en = { "english", "aliases" }, parents = { "PARENT" },
---          splits = { "SPLIT_ID", ... }     -- optional, advisory only
+--          splits = { "SPLIT_ID", ... }     (optional, advisory only)
 --        }
 -- =============================================================================
 
@@ -70,7 +70,7 @@ M.MAX_WALK_DEPTH = 5
 -- The concept table AND lexical sets are GENERATED from data/concepts.tsv into
 -- TAZC_ConceptsData.lua (sets declared per-concept via the `sets` column,
 -- inverted by the generator). Run `python3 devtools/generate_concepts.py`
--- after editing the TSV -- do NOT hand-edit entries or sets here.
+-- after editing the TSV. Do NOT hand-edit entries or sets here.
 -- ------------------------------------------------------------------------
 local Data    = require("TAZC_ConceptsData")
 M.concepts    = Data.concepts
@@ -91,22 +91,22 @@ M.concepts    = Data.concepts
 -- Tier 1 sets are deliberately small; Tier 2 broadens them as Tier 2 concepts
 -- (HELLO, THANK_YOU, KNIFE, FOOD specifics, etc.) enter the registry.
 --
--- A concept may belong to multiple sets -- the Connection bonus formula
+-- A concept may belong to multiple sets. The Connection bonus formula
 -- (v8.9) takes MAX across sets per token, so overlap (RUN in both survival
 -- and motion) is intentional.
 -- =============================================================================
 
 -- DATA-SOURCED (see above): a dangling member is impossible since every
 -- member is a concept row. The five Tier-1 sets and their intent:
---   survival   -- PZ survival concepts learners coordinate around
---   social     -- universally-establishable interpersonal vocabulary
---   motion     -- motion-verb field (knowing WALK pulls RUN/GO/COME)
---   body       -- small high-frequency body-part kernel
---   sensation  -- internal-state vocabulary a survivor needs
+--   survival   : PZ survival concepts learners coordinate around
+--   social     : universally-establishable interpersonal vocabulary
+--   motion     : motion-verb field (knowing WALK pulls RUN/GO/COME)
+--   body       : small high-frequency body-part kernel
+--   sensation  : internal-state vocabulary a survivor needs
 M.lexicalSets = Data.lexicalSets
 
 -- =============================================================================
--- INDEX BUILDERS -- lazy, computed at first use
+-- INDEX BUILDERS: lazy, computed at first use
 -- =============================================================================
 
 local _englishIndex = nil      -- english_token (lower) -> sorted {ids}
@@ -139,7 +139,7 @@ local function buildEnglishIndex()
                 register(key, id)
                 -- Players speak inflected English; alias lists are lemmas. Generated
                 -- forms (knows, helping, came, children) index to the same concept,
-                -- build-time only (lookups stay O(1)) -- see TAZC_Inflect.lua for
+                -- build-time only (lookups stay O(1)); see TAZC_Inflect.lua for
                 -- rules/collision rationale.
                 for _, form in ipairs(TAZC_Inflect.expand(key)) do
                     register(form, id)
@@ -305,7 +305,7 @@ end
 
 -- Concept IDs whose English aliases match `token` (case-insensitive), sorted;
 -- nil if no match. A token may match multiple concepts (e.g. "drink" matches
--- BEVERAGE and DRINK) -- resolution picks which one, based on palette declarations.
+-- BEVERAGE and DRINK); resolution picks which one, based on palette declarations.
 function M.byEnglish(token)
     if type(token) ~= "string" then return nil end
     ensureValidated()

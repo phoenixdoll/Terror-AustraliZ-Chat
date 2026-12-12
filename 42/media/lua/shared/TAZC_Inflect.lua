@@ -1,13 +1,13 @@
 --[[
 ================================================================================
-    TAZC_Inflect -- conservative English inflection generation
+    TAZC_Inflect: conservative English inflection generation
 
     THE PROBLEM
     -----------
     The concept tree's English aliases are lemma-only ("know", "help"),
     but players speak inflected English ("knows", "helping", "came").
     TAZC_Resolve feeds raw chat tokens to TAZC_Concepts.byEnglish, so every
-    inflected content word silently bypassed the acquisition loop -- the
+    inflected content word silently bypassed the acquisition loop. The
     speaker's sentence babbled correctly, but the listener's exposure
     table never heard it. Measured on a generic RP corpus, roughly half
     of content-word tokens were lost this way.
@@ -26,12 +26,12 @@
       stem unknown input (stemming chat tokens risks false hits;
       generating from known lemmas risks only junk forms nobody types).
     - Junk tolerance: regular rules over-generate for some lemmas
-      ("angers", "biggest" is NOT generated -- no comparatives). A junk
+      ("angers", "biggest" is NOT generated; no comparatives). A junk
       form costs one index slot and can never fire unless a player
       actually types it, at which point mapping "angers" -> ANGER is
       arguably correct anyway.
     - Collisions are fine by construction: the English index maps
-      form -> LIST of concept ids (homonyms already work this way --
+      form -> LIST of concept ids (homonyms already work this way;
       see NAIL/NAIL_FASTENER); the resolver tries candidates in order
       and the palette lexicalization filter does the rest.
     - Doubling heuristic: final-consonant doubling (run -> running,
@@ -54,7 +54,7 @@ local TAZC_Inflect = {}
 -- Irregular verbs: lemma -> { past forms / participles }. The regular
 -- -s and -ing forms are still generated for these (knows, knowing); only
 -- the -ed rule is replaced. Scoped to content verbs plausible in the
--- concept tree's register -- auxiliaries (be/do/have as AUX) are function
+-- concept tree's register. Auxiliaries (be/do/have as AUX) are function
 -- words and deliberately not concepts.
 -- ----------------------------------------------------------------------------
 TAZC_Inflect.IRREGULAR_PAST = {

@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Chat Panel
+    Terror AustraliZ Chat: Chat Panel
     
     Custom chat display using ISPanel with direct drawText rendering.
     Pre-computes display lines and caches them per tab for performance.
@@ -46,11 +46,11 @@ local SIGNED_CHANNEL_TAGS = {
 -- Display line storage (pre-computed, per tab)
 -- Tab 1 = General (IC + OOC combined for now), Tab 2 = Admin (vanilla passthrough)
 -- DEFERRED (Kialae, 2026-07-06): a proper, separate OOC tab needs a custom
--- tab injected into vanilla ISChat -- real UI work, not a docs-pass fix.
+-- tab injected into vanilla ISChat, real UI work, not a docs-pass fix.
 -- Until then Tab 1 stays the IC+OOC combination below; no functional gap,
 -- just a coarser tab split than the long-term design wants.
 local displayLinesByTab = {
-    [1] = {},  -- General (IC + OOC) - say, whisper, yell, emote, ooc, all, etc.
+    [1] = {},  -- General (IC + OOC): say, whisper, yell, emote, ooc, all, etc.
     [2] = {},  -- Admin (vanilla passthrough, not used by us)
 }
 local scrollOffsetByTab = {[1]=0, [2]=0}
@@ -86,7 +86,7 @@ local WRAP_PADDING = SCROLLBAR_WIDTH + GLYPH_BUFFER + PARENT_BORDER_PADDING  -- 
 
 -- =============================================================================
 -- SAFE TEXT MEASUREMENT
--- The "Space Hack" - append space to measurement to reserve overflow room.
+-- The "Space Hack": append space to measurement to reserve overflow room.
 -- =============================================================================
 local function safeMeasureText(font, text)
     local tm = getTextManager()
@@ -102,8 +102,8 @@ TAZC_ChatPanel._safeMeasureText = safeMeasureText
 -- =============================================================================
 -- TAB ROUTING
 -- Maps channel names to tab indices:
---   Tab 1 = General - our panel renders this (all MC-managed channels)
---   Tab 2 = Admin   - vanilla passthrough (we do NOT render this)
+--   Tab 1 = General: our panel renders this (all MC-managed channels)
+--   Tab 2 = Admin: vanilla passthrough (we do NOT render this)
 -- 
 -- Admin channel is intentionally NOT handled by Terror AustraliZ Chat as of 0.8.0.
 -- Vanilla PZ has its own admin pipeline with access-level filtering; TAZC_Input
@@ -111,7 +111,7 @@ TAZC_ChatPanel._safeMeasureText = safeMeasureText
 -- messages fall through to the original handler so vanilla's Admin tab
 -- renders them. The entry below exists as a containment measure: if an admin
 -- message somehow reaches our addMessage (out-of-band tool, older client),
--- route it to Tab 2 where our panel doesn't render it -- never to General.
+-- route it to Tab 2 where our panel doesn't render it, never to General.
 -- =============================================================================
 local channelToTab = {
     -- IC channels (Tab 1)
@@ -136,7 +136,7 @@ local channelToTab = {
     all = 1,
     system = 1,  -- Server messages, MOTD
     
-    -- Admin (Tab 2 -- containment only, vanilla handles admin properly)
+    -- Admin (Tab 2, containment only, vanilla handles admin properly)
     admin = 2,
 }
 
@@ -241,7 +241,7 @@ local function wrapTextWithColors(segments, font, maxWidth)
         end
         
         if currentWidth + neededWidth > maxWidth and #currentLineWords > 0 then
-            -- Finish current line - consolidate same-color adjacent words
+            -- Finish current line: consolidate same-color adjacent words
             table.insert(lines, {chunks = TAZC_Core.consolidateChunks(currentLineWords)})
             currentLineWords = {}
             currentWidth = 0
@@ -354,7 +354,7 @@ local function computeMessageLines(msg, panelWidth, margin)
 
     -- ========================================
     -- EVENT FORMAT: Admin event narration (v8.16.2)
-    -- Styled like /do -- no speaker, no colon -- but keeping the [Event]
+    -- Styled like /do: no speaker, no colon, but keeping the [Event]
     -- tag out front. The server scrubs the narrator's identity (name,
     -- color, coords), so only the tag and the words remain.
     -- ========================================
@@ -511,7 +511,7 @@ local function computeMessageLines(msg, panelWidth, margin)
     --   resolve nil-color to channel tagColor, then run parseColorSegments
     --   on the chunk's text to handle any embedded *emote* / **mood** markup
     --   within. Concatenate the resulting sub-segments into a final segments
-    --   list. Pure-emote detection is skipped on this path -- a message with
+    --   list. Pure-emote detection is skipped on this path; a message with
     --   L2 substitutions isn't a pure emote.
     --
     --   Flat-string path (v8.4 behaviour, still used for English / radio /
@@ -604,8 +604,8 @@ end
 TAZC_ChatPanel._computeMessageLines = computeMessageLines
 
 -- Test-only accessor (B1 fix): lets the offline harness drive the REAL
--- addMessage(msgData) path -- the same 13(+)-field whitelist that builds
--- the internal msg table from server msgData -- and then inspect what it
+-- addMessage(msgData) path, the same 13(+)-field whitelist that builds
+-- the internal msg table from server msgData, and then inspect what it
 -- actually cached, instead of hand-building a msg table that skips
 -- whichever fields addMessage silently drops. Never used by game code.
 TAZC_ChatPanel._getDisplayLines = function(tabId)
@@ -730,7 +730,7 @@ function TAZC_ChatPanel.addMessage(msgData)
 end
 
 --[[
-    Build and add a "[TAZC]" system line -- the one shared shape
+    Build and add a "[TAZC]" system line, the one shared shape
     behind TAZC_Input's local command feedback, TAZC_LangAdmin's admin-menu
     feedback, and TAZC_Client's server-forwarded SystemMessage handler.
 

@@ -1,4 +1,4 @@
--- TAZC_Babble engine -- pure pipeline, no MC dependencies; TAZC_Lang wires it into processMessage.
+-- TAZC_Babble engine: pure pipeline, no MC dependencies; TAZC_Lang wires it into processMessage.
 --
 -- PUBLIC API
 --   M.transform(text, palette, bleedThrough, seed)    -> string
@@ -15,17 +15,17 @@
 --                                                         vowel-swap ever fails to clear the
 --                                                         blocklist; no-op unset)
 --
--- PALETTE SCHEMA -- pure data; the engine reads it, never mutates it.
---   name, family -- diagnostics / future cross-family logic; unused by engine
+-- PALETTE SCHEMA: pure data; the engine reads it, never mutates it.
+--   name, family: diagnostics / future cross-family logic; unused by engine
 --   tuning = { lettersPerSyllable, onsetChance, midCodaChance, endingPoolChance,
 --     functionWordChance, elisionPrefixChance, signatureBoostWeight,
---     featuredSignatureCount } -- all optional, see DEFAULT_TUNING below
---   onsets, nuclei, codas, functionWords, elisionPrefixes -- content pools
+--     featuredSignatureCount } (all optional; see DEFAULT_TUNING below)
+--   onsets, nuclei, codas, functionWords, elisionPrefixes: content pools
 --     (required for non-empty output)
 --   signatureSet = { <name> = { category = "onset"|"nucleus"|"coda"|"functionWord"
---     |"elisionPrefix", elements = {...} } } -- per utterance, featuredSignatureCount
+--     |"elisionPrefix", elements = {...} } }: per utterance, featuredSignatureCount
 --     of these get signatureBoostWeight in picks for their category
---   babbleBlocklist = { ... } -- optional palette-specific vulgarities, whole-word
+--   babbleBlocklist = { ... }: optional palette-specific vulgarities, whole-word
 --   Integration-layer fields the engine ignores (kept here so palettes stay the
 --   single source of truth): lex (concept-keyed L1->L2, resolved by TAZC_Resolve/
 --   TAZC_Concepts), zipf (frequency-ordered L2 forms, read by TAZC_Acquisition).
@@ -33,7 +33,7 @@
 --
 -- BLEED-THROUGH: a lowercased string set ({ ["ah"]=true, ... }) computed by the
 -- integration layer (name-roster matching, anonymity, punctuation). The engine
--- only looks it up -- no policy here. Same for the protected-sentinel patterns
+-- only looks it up. No policy here. Same for the protected-sentinel patterns
 -- classify() checks: injected via setProtectedSentinelPatterns, not known to
 -- this module.
 
@@ -51,7 +51,7 @@ local Str = require("TAZC_StringUtils")
 -- BUGFIX: production callers always supply an authoritative message seed;
 -- the `seed or os.time()` fallback only mattered for a caller that omitted
 -- one. os.time() is not a reliable surface on every B42 build/sandbox
--- (absent in some 42.20 configurations) -- an unprotected call here could
+-- (absent in some 42.20 configurations); an unprotected call here could
 -- error out the whole babble pass. A caller that omits a seed now gets a
 -- fixed deterministic default (1) instead of touching os.time() at all.
 local function makeRng(seed)
@@ -303,7 +303,7 @@ function M.tokenize(text)
 end
 
 -- Sentinel shape is sibling-module policy (TAZC_Sanitize/TAZC_Cultural placeholders,
--- e.g. "no*shrugs*" -> "noMCSAN1"), not engine mechanism -- injected via
+-- e.g. "no*shrugs*" -> "noMCSAN1"), not engine mechanism. Injected via
 -- setProtectedSentinelPatterns, wired by TAZC_Lang at load time. The default below
 -- keeps this module working standalone (tests/tooling); it's replaced wholesale,
 -- not merged.
@@ -315,7 +315,7 @@ function M.setProtectedSentinelPatterns(patterns)
 end
 
 -- Word tokens only; lookup lowercased. A token CARRYING a sentinel (not just an
--- exact match) passes clean -- a fused sentinel ("no*shrugs*" -> "noMCSAN1")
+-- exact match) passes clean. A fused sentinel ("no*shrugs*" -> "noMCSAN1")
 -- would otherwise be destroyed by babbling before restore() can unfuse it.
 -- Accepted cost: the fused fragment itself bleeds through unbabbled.
 function M.classify(wordToken, bleedThrough)
@@ -332,7 +332,7 @@ function M.classify(wordToken, bleedThrough)
 end
 
 -- Build one syllable (isLast is the only positional distinction; tuning drives
--- the probabilities). With a harmony cache, vowel picks filter to classRef[1] --
+-- the probabilities). With a harmony cache, vowel picks filter to classRef[1]:
 -- set by the first vowel seen (onset/nucleus/coda order) and held for the rest
 -- of the word.
 local function buildSyllable(palette, rng, tuning, isLast, featuredByCategory,
@@ -386,15 +386,15 @@ local function buildSyllable(palette, rng, tuning, isLast, featuredByCategory,
 end
 
 -- ============================================================================
--- Output guard -- generated babble is noise, but noise can land on real words.
+-- Output guard: generated babble is noise, but noise can land on real words.
 -- Every word babbleWord produces is checked against three lists, in order:
---   1. BLOCK_PREFIX -- English profanity; blocks the exact word AND any word
+--   1. BLOCK_PREFIX: English profanity; blocks the exact word AND any word
 --      merely beginning with an entry ("fuck" also blocks "fuckita").
---   2. BLOCK_WORD -- common short English words, whole-word ONLY ("the" inside
+--   2. BLOCK_WORD: common short English words, whole-word ONLY ("the" inside
 --      "thelka" is fine; standalone "the" is not).
---   3. palette.babbleBlocklist -- palette-specific vulgarities, whole-word.
--- On a hit, babbleWord re-rolls from the same per-utterance rng stream --
--- still deterministic, since the stream is a pure function of the caller's
+--   3. palette.babbleBlocklist: palette-specific vulgarities, whole-word.
+-- On a hit, babbleWord re-rolls from the same per-utterance rng stream, still
+-- deterministic since the stream is a pure function of the caller's
 -- seed. Attempts are bounded; on exhaustion the candidate's first vowel is
 -- swapped deterministically until the match breaks.
 -- ============================================================================
@@ -462,7 +462,7 @@ for _, v in ipairs({
 }) do MUTATE_VOWELS[v] = true end
 
 -- Internal contract: fires (word, paletteName) if mutateNucleus below ever
--- exhausts every candidate vowel without clearing the blocklist -- pure
+-- exhausts every candidate vowel without clearing the blocklist. Pure
 -- engine, so this is injected rather than printed directly (same shape as
 -- TAZC_Acquisition.setExposureTraceSink); TAZC_Lang wires a console line onto
 -- it. No-op if unset; pcall-guarded so a broken sink can never affect which
@@ -481,7 +481,7 @@ end
 --
 -- BUGFIX: if it's ever reached anyway, the word must NOT ship to players
 -- still blocked. Previously returned the original (still-blocked) `word`
--- unchanged here -- a blocked candidate must never ship merely because the
+-- unchanged here. A blocked candidate must never ship merely because the
 -- safety guard ran out of alternatives, so both dead ends now return
 -- opaque punctuation ("...") instead. guardExhaustedSink still fires so an
 -- operator sees it happened.
@@ -565,7 +565,7 @@ local function babbleWord(word, palette, rng, tuning, featuredByCategory)
     return applyCaps(mutateNucleus(candidate:lower(), palette), capStyle)
 end
 
--- Non-word tokens keep their original spacing/punctuation -- cadence falls out for free.
+-- Non-word tokens keep their original spacing/punctuation; cadence falls out for free.
 function M.reassemble(tokens)
     local parts = {}
     for i, t in ipairs(tokens) do parts[i] = t.text end
@@ -630,9 +630,9 @@ end
 -- (syllable-ish), onset-first, so the word sharpens left-to-right.
 -- Deterministic per (word, palette, level, rules, seed); texture is seeded
 -- from (seed, slot) NOT level, so a word's look stays stable as it sharpens.
--- Kahlua-safe: byte-level only, no utf8 library -- multibyte UTF-8 (French
+-- Kahlua-safe: byte-level only, no utf8 library; multibyte UTF-8 (French
 -- accents, Turkish special chars) grouped from lead/continuation bytes by hand.
--- (docs/BABBLE_RESOLVE.md, cited here previously, was lost -- see ARCHITECTURE.md.)
+-- (docs/BABBLE_RESOLVE.md, cited here previously, was lost; see ARCHITECTURE.md.)
 -- ============================================================================
 
 -- Group a byte string into UTF-8 characters (1-4 bytes each).

@@ -1,4 +1,4 @@
--- TAZC_Json -- recursive JSON encoder/decoder for Terror AustraliZ Chat persistence.
+-- TAZC_Json: recursive JSON encoder/decoder for Terror AustraliZ Chat persistence.
 --
 -- =============================================================================
 -- WHY THIS EXISTS
@@ -35,7 +35,7 @@
 --   M.encode(value)             -> string  (or nil on unencodable type)
 --   M.decode(jsonStr)           -> value   (nil on malformed input)
 --
--- Note: decoding a top-level JSON `null` also returns nil -- indistinguishable
+-- Note: decoding a top-level JSON `null` also returns nil; indistinguishable
 -- at this API from a parse failure. No caller currently needs to tell the two
 -- apart (every store here is an object or array at the top level); one that
 -- does would need to check the input string itself before decoding.
@@ -184,7 +184,7 @@ local function decodeImpl(str)
                 elseif esc == 'u'  then
                     -- We don't decode \uXXXX into UTF-8 because that would
                     -- require surrogate-pair handling. Our encoder doesn't
-                    -- emit \u -- we keep raw UTF-8 strings -- so this branch
+                    -- emit \u (we keep raw UTF-8 strings), so this branch
                     -- only fires on hand-edited or third-party JSON. Emit
                     -- the 4 hex chars literally as a placeholder; better than
                     -- crashing.

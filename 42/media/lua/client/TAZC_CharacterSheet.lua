@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Character Sheet (client UI)
+    Terror AustraliZ Chat: Character Sheet (client UI)
 
     A right-click "Character Sheet" window: a full-body 3D view of the
     character on the left, and their name, tagline, and a longer
@@ -8,17 +8,17 @@
 
       - YOUR OWN sheet is EDITABLE: set your tagline (still also settable with
         /bio) and write a description. One Save writes both.
-      - SOMEONE ELSE'S sheet is READ-ONLY and honours the anonymity system --
+      - SOMEONE ELSE'S sheet is READ-ONLY and honours the anonymity system;
         a masked or unrecognised person shows only their anonymous shell, never
         a real name, tagline, or description. The 3D body still shows for anyone
         you can actually see (a masked figure shows their masked in-world
-        appearance -- it leaks nothing you can't already see standing in front
+        appearance; it leaks nothing you can't already see standing in front
         of you, exactly like the speech-bubble portrait); it's hidden only for
         a distant / out-of-sight person.
 
     The model uses the same UI3DModel:setCharacter recipe the speech bubbles
     already rely on. Data + network live in TAZC_Bio (the Desc* commands); this
-    file is presentation only, and every engine call is pcall-guarded -- a
+    file is presentation only, and every engine call is pcall-guarded, a
     vanilla UI drift costs the window, never the session.
 
     Author: Kialae (Mongoose Server)
@@ -36,7 +36,7 @@ local dbg = TAZC_Core.debugger("SHEET")
 local TAZC_CharacterSheet = {}
 
 -- Tagline/description caps single-sourced from TAZC_Bio (the file that
--- actually enforces them, in saveTagline/sanitizeDescription) -- kept here
+-- actually enforces them, in saveTagline/sanitizeDescription), kept here
 -- as a second literal, they'd only be able to drift out of sync.
 local PAD = 12
 
@@ -81,7 +81,7 @@ end
 
 -- Greedy word-wrap: honour existing line breaks, then wrap each paragraph to
 -- the available pixel width via TAZC_ChatPanel's shared wrap core (the same
--- glyph-overhang-corrected loop TAZC_Bubble uses) -- this file only adds the
+-- glyph-overhang-corrected loop TAZC_Bubble uses); this file only adds the
 -- paragraph split on top. An empty paragraph maps to one blank line, which
 -- is exactly what the shared core already returns for an empty string.
 local function wrapText(text, font, maxWidth)
@@ -95,14 +95,14 @@ local function wrapText(text, font, maxWidth)
 end
 
 -- Internal contract: wrapText is otherwise only called from renderContent(),
--- which needs a live ISCollapsableWindow to exercise -- exposed so the
+-- which needs a live ISCollapsableWindow to exercise; exposed so the
 -- offline harness can pin the paragraph-split + shared-wrap-core behavior
 -- directly.
 TAZC_CharacterSheet._wrapText = wrapText
 
 -- Static per-breed portrait for a dog sheet, borrowed directly from
 -- CompanionDogs' own shipped art (media/textures/CDPortrait_<breedKey>.png)
--- rather than the 3D model -- even with the right anim set bound, that came
+-- rather than the 3D model; even with the right anim set bound, that came
 -- out visibly distorted (a human-rig model panel isn't built for an animal
 -- skeleton). PZ merges every loaded mod's media folder into one lookup
 -- space, so this resolves fine as long as CompanionDogs is present, which
@@ -157,14 +157,14 @@ function Sheet:createChildren()
     self.modelH = self.height - self.contentTop - PAD
 
     -- Full-body character model on the left. ISUI3DModel is the vanilla
-    -- panel wrapper -- the same approach Spongie's Character Customisation
+    -- panel wrapper, the same approach Spongie's Character Customisation
     -- uses on this B42 build: addChild it, then configure. Anonymity is
     -- enforced per frame by toggling its visibility in render.
     --
     -- Dogs skip the 3D model entirely: even with the right anim set bound,
     -- it came out visibly broken/distorted (a human-rig model panel isn't
     -- built for an animal skeleton). A static per-breed portrait image
-    -- goes in the same slot instead -- see dogPortraitTexture above.
+    -- goes in the same slot instead; see dogPortraitTexture above.
     if not self.isDog then
         safeExec(function()
             self.model = ISUI3DModel:new(PAD, self.contentTop, MODEL_W, self.modelH)
@@ -191,7 +191,7 @@ function Sheet:createChildren()
         self.nameY = self.contentTop
 
         -- Dog sheet: no tagline/description (dogs don't have one), no
-        -- anonymity gate (not part of the human masking system) -- just
+        -- anonymity gate (not part of the human masking system), just
         -- the name/breed up top and a private-notes box filling the rest.
         local saveY = self.height - 30
         local notesTop = self.nameY + medH + 8 + lineH + 8
@@ -336,7 +336,7 @@ function Sheet:renderContent()
         if self.dogPortrait then
             -- Aspect-preserving: the slot is tall and narrow (matches the
             -- old full-body model panel), but a breed portrait is closer to
-            -- square -- a plain scaled draw would stretch it noticeably.
+            -- square, a plain scaled draw would stretch it noticeably.
             safeExec(function()
                 self:drawTextureScaledAspect(self.dogPortrait, slotX, slotY, slotW, slotH, 1, 1, 1, 1)
             end)
@@ -365,7 +365,7 @@ function Sheet:renderContent()
     -- BUGFIX: defaults now start ANONYMOUS/DISTANT before the check runs
     -- (was: self.realName/false/false). The old defaults meant a `getDisplayName`
     -- call that succeeded (ok == true) but returned a nil/false-ish name or
-    -- flag -- not an error, just an ambiguous result -- fell through
+    -- flag, not an error, just an ambiguous result, fell through
     -- `nm or self.realName` and `anon or false`, silently leaking the real
     -- name instead of failing closed. Only an explicit, verified result now
     -- overrides the safe default.
@@ -466,7 +466,7 @@ function TAZC_CharacterSheet.open(targetPlayer)
 
     local noteKey, editable, realName, breedName
     if isDog then
-        -- Pets (currently: CompanionDogs) never have an account username --
+        -- Pets (currently: CompanionDogs) never have an account username;
         -- key notes off the engine's own per-animal ID instead, which is
         -- stable across copyFrom and save/load (unlike CompanionDogs' own
         -- ModData uid, which copyFrom wipes).
@@ -495,7 +495,7 @@ function TAZC_CharacterSheet.open(targetPlayer)
 
         noteKey = username
         editable = (username == localUsername)
-        -- BUGFIX: was `or username` -- on a failed character-name lookup this
+        -- BUGFIX: was `or username`; on a failed character-name lookup this
         -- fell back to the raw ACCOUNT username, not the character's in-fiction
         -- name. Account identity is transport-layer, never a public display
         -- name; a neutral "Someone" fallback matches the fail-closed default

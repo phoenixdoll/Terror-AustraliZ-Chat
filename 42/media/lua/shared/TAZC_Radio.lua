@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Radio Subsystem
+    Terror AustraliZ Chat: Radio Subsystem
     
     Passive broadcast model. Speech near radios with unmuted microphones
     transmits on the radio's frequency.
@@ -41,7 +41,7 @@ TAZC_Radio.SOURCE_VEHICLE = "vehicle"  -- Built into vehicle dashboard
 -- ============================================================================
 -- PACKET LOSS / STATIC SIMULATION
 -- 
--- The soul of the radio. These aren't decoration -- they make it feel real.
+-- The soul of the radio. These aren't decoration; they make it feel real.
 -- The flat-string variant (addPacketLoss) was previously a local in
 -- TAZC_Server; in v8.5.1 it moved here so the chunked variant could live
 -- alongside, and so the harness can exercise both.
@@ -89,7 +89,7 @@ end
 --                    static pop (as opposed to surviving untouched or
 --                    mid-word-cut). Callers use these two counts to know,
 --                    explicitly, whether EVERY real word in this text was
---                    statified out -- rather than re-detecting that by
+--                    statified out, rather than re-detecting that by
 --                    pattern-matching the resulting text's shape, which
 --                    can't tell "generated static" from "player text that
 --                    happens to look like one bare *marker*".
@@ -160,11 +160,11 @@ end
 -- Sourced directly from TAZC_Sanitize.DEFAULT_PATTERNS/DEFAULT_PATTERN_ORDER
 -- (same shapes, same order) rather than a hand-copied pattern list, so a
 -- future fourth protected shape added there can't silently miss the clamp
--- logic here. string.find tolerates the capture group in each pattern --
+-- logic here. string.find tolerates the capture group in each pattern;
 -- {s, e} come from find's own start/end, the capture is simply unused.
 --
 -- A later pattern skips any match starting inside a span an earlier one
--- already claimed -- mirrors TAZC_Sanitize's own double-before-single
+-- already claimed; mirrors TAZC_Sanitize's own double-before-single
 -- precedence so *emote*'s scan can't re-match **mood**'s own delimiters
 -- as a spurious empty span.
 local function findProtectedSpans(text)
@@ -205,7 +205,7 @@ end
 
 --[[
     Apply radio packet loss + bookend static to a flat string.
-    The legacy TAZC_Server entry point -- preserved with byte-identical
+    The legacy TAZC_Server entry point, preserved with byte-identical
     behaviour for the same inputs and ZombRand seed.
 
     @param message            string to corrupt
@@ -232,7 +232,7 @@ function TAZC_Radio.addPacketLoss(message, weatherMultiplier, opts)
     -- Mid-message static in bad weather. This splices by raw byte offset
     -- into the already-restored string, so (unlike the chunked path's
     -- boundary-only insertion) it could land inside a protected
-    -- *emote*/((aside)) marker and split it -- clamp the offset so it
+    -- *emote*/((aside)) marker and split it; clamp the offset so it
     -- never does.
     if weatherMultiplier >= 2.0 and rand(100) < 40 and #result > 1 then
         local insertPos = rand(#result - 1) + 1
@@ -269,11 +269,11 @@ function TAZC_Radio.addPacketLossToChunks(chunks, weatherMultiplier, opts)
     -- Per-chunk word corruption. Preserve colour/alpha for chunks that
     -- survive mid-word cuts; reset colour to nil only when the corruption
     -- pass ITSELF replaced every eligible word in the chunk with a static
-    -- pop (staticLossWords == eligibleWords, both > 0) -- tracked
+    -- pop (staticLossWords == eligibleWords, both > 0), tracked
     -- explicitly by corruptWords rather than re-derived by pattern-
     -- matching degradedText's shape. The old shape-match (`^%*[^%*]+%*$`)
     -- couldn't tell a generated-static chunk from an untouched chunk whose
-    -- real, uncorrupted content is itself a bare `*emote*` marker -- e.g.
+    -- real, uncorrupted content is itself a bare `*emote*` marker, e.g.
     -- a player writing "*waves warmly*" with zero corruption chance had
     -- that styling stripped for looking like static it never became.
     local out = {}
@@ -284,19 +284,19 @@ function TAZC_Radio.addPacketLossToChunks(chunks, weatherMultiplier, opts)
         local generatedStatic = eligibleWords > 0 and staticLossWords == eligibleWords
         if generatedStatic then
             -- Every real word in this chunk was statified out by THIS
-            -- pass -- leave color/alpha nil so it renders as base text
+            -- pass; leave color/alpha nil so it renders as base text
             -- (channel default), and record that explicitly for callers.
             newChunk.isGeneratedStatic = true
         else
             -- Mid-word survival, untouched text, or protected-only
-            -- content -- keep the chunk's style.
+            -- content; keep the chunk's style.
             newChunk.color = chunk.color
             newChunk.alpha = chunk.alpha
         end
         table.insert(out, newChunk)
     end
 
-    -- Bookend static -- prepended/appended as base-colour chunks.
+    -- Bookend static: prepended/appended as base-colour chunks.
     local startChance = math.min(TAZC_Radio.BOOKEND_STATIC_START * weatherMultiplier, 0.85)
     local endChance   = math.min(TAZC_Radio.BOOKEND_STATIC_END   * weatherMultiplier, 0.90)
 
@@ -331,7 +331,7 @@ end
 local function buildRadioState(deviceData, source, position, ownerId)
     if not deviceData then return nil end
     
-    -- Get frequency - B42 uses integers (98600 = 98.6 MHz)
+    -- Get frequency: B42 uses integers (98600 = 98.6 MHz)
     local freq = TAZC_Core.safe(function() return deviceData:getChannel() end, nil)
     
     -- NaN/nil guard (B42 bible: val == val catches NaN)
@@ -406,7 +406,7 @@ end
     Exact integer match required
 
     Internal contract: exercised by test_radio_pure. No in-tree production
-    caller -- findReceivers below groups emitters by frequency as a table
+    caller; findReceivers below groups emitters by frequency as a table
     key rather than calling this predicate pairwise. Kept on the public API
     as pure predicate logic a caller could reasonably want.
 ]]
@@ -430,7 +430,7 @@ function TAZC_Radio.isInTransmitRange(emitter, receiver)
 end
 
 -- ============================================================================
--- RADIO DISCOVERY - PLAYER
+-- RADIO DISCOVERY: PLAYER
 -- Find radios carried by a player
 -- ============================================================================
 
@@ -455,7 +455,7 @@ end
     getAllPlayerRadios() instead. This short-circuit function is kept for
     callers that just want "does this player have any radio on them".
 
-    Delegates to getAllPlayerRadios(player)[1] -- mirrors findEmitters'
+    Delegates to getAllPlayerRadios(player)[1]: mirrors findEmitters'
     delegation onto findPlayerEmitters below. Equivalent to the old
     hand-rolled priority walk because getAllPlayerRadios scans in the exact
     same order (primary hand, secondary hand, attached/belt items, then
@@ -464,13 +464,13 @@ end
     return on its first early-return hit.
 
     Priority order:
-    1. Primary hand (most explicit - you're holding it)
+    1. Primary hand (most explicit: you're holding it)
     2. Secondary hand
     3. Belt attachments (visible on character)
     4. Inventory (catches belt-equipped when sync fails)
 
     Internal contract: no in-tree production caller (findPlayerEmitters and
-    findReceivers both moved to getAllPlayerRadios below -- see the fix
+    findReceivers both moved to getAllPlayerRadios below; see the fix
     notes there and on those two functions themselves); test_radio_pure
     reaches the local buildRadioState() normalization logic through this
     function, since it's the only public entry point that does. Kept on
@@ -486,7 +486,7 @@ end
     
     Fix for C32/C33 (0.8.0): previously getPlayerRadio returned first-found
     only. If a player was holding a muted/off radio and had a hot-mic radio
-    in their bag, the in-hand one was returned and the hot one was ignored -
+    in their bag, the in-hand one was returned and the hot one was ignored,
     so it never transmitted or received, despite being perfectly functional.
     
     Checks hands, attachment slots, and the full inventory. Deduplicates by
@@ -496,7 +496,7 @@ end
     @param player IsoPlayer
     @return Array of radioState tables (empty if none found)
 ]]
--- Recursion/scan caps for scanContainer below -- a pathological container
+-- Recursion/scan caps for scanContainer below: a pathological container
 -- graph (deeply nested bags, an absurd number of them) must degrade to
 -- "stop looking," never hang or stack-overflow the scan.
 local MAX_NESTED_CONTAINER_DEPTH = 8
@@ -528,7 +528,7 @@ function TAZC_Radio.getAllPlayerRadios(player)
 
     -- Recurses into a carried bag's own inventory so a radio remains
     -- eligible regardless of which carried container owns it (previously
-    -- only top-level hand/belt/inventory slots were scanned -- a radio in
+    -- only top-level hand/belt/inventory slots were scanned: a radio in
     -- a bag-within-a-bag was invisible to this whole subsystem, including
     -- the Discord bridge's outbound emitter discovery).
     scanContainer = function(container, depth)
@@ -589,7 +589,7 @@ function TAZC_Radio.getAllPlayerRadios(player)
 end
 
 -- ============================================================================
--- RADIO DISCOVERY - GROUND
+-- RADIO DISCOVERY: GROUND
 -- Find radios placed in the world via IsoGridSquare iteration
 -- ============================================================================
 
@@ -615,7 +615,7 @@ function TAZC_Radio.getGroundRadios(centerX, centerY, centerZ, range)
     -- world-item wrapper around an InventoryItem (entity:getItem()).
     -- Normalize to the InventoryItem where one exists so the two engine
     -- views of the same physical radio count as one identity, while a
-    -- fixed square object (no .getItem method -- an appliance/base-
+    -- fixed square object (no .getItem method, an appliance/base-
     -- station device) is used as-is.
     local function normalizeGroundEntity(entity)
         if not entity then return nil end
@@ -677,7 +677,7 @@ function TAZC_Radio.getGroundRadios(centerX, centerY, centerZ, range)
 end
 
 -- ============================================================================
--- RADIO DISCOVERY - VEHICLE
+-- RADIO DISCOVERY: VEHICLE
 -- Find a vehicle's built-in dashboard radio, if any
 -- ============================================================================
 
@@ -707,7 +707,7 @@ function TAZC_Radio.getVehicleRadio(vehicle)
 end
 
 -- ============================================================================
--- MAIN INTERFACE - EMISSION DISCOVERY
+-- MAIN INTERFACE: EMISSION DISCOVERY
 -- Find all radios that would broadcast a player's speech
 -- ============================================================================
 
@@ -776,14 +776,14 @@ function TAZC_Radio.findPlayerEmitters(player, voiceRange)
 end
 
 -- ============================================================================
--- MAIN INTERFACE - RECEIVER DISCOVERY (SERVER-SIDE)
+-- MAIN INTERFACE: RECEIVER DISCOVERY (SERVER-SIDE)
 -- Find all radios that can receive from given emitters
 -- ============================================================================
 
 --[[
     Find all radios that would broadcast a player's speech, grouped by frequency.
 
-    Thin adapter over findPlayerEmitters -- calls that, groups the resulting
+    Thin adapter over findPlayerEmitters: calls that, groups the resulting
     array by frequency. No in-tree consumer (TAZC_Server's routeRadio builds
     its emitter table a different way); kept as an extension-mod surface for
     the grouped shape (e.g. for server-side routing) rather than the flat
@@ -792,7 +792,7 @@ end
 
     Prior to 0.8.0 this had its own implementation that used getPlayerRadio
     (first-found, missed hot radios in the bag if a muted one was in hand)
-    and skipped ground-radio pickup entirely -- both inconsistent with
+    and skipped ground-radio pickup entirely, both inconsistent with
     findPlayerEmitters. Delegating keeps one source of truth.
 
     @param player     The speaking player
@@ -911,7 +911,7 @@ function TAZC_Radio.findReceivers(player, emittersByFreq)
     -- 1. All of the player's carried radios (highest source priority).
     --    Fix for C33 (0.8.0): previously first-found only, which dropped the
     --    hot receiver in the bag if you had an off radio in hand (mute gates
-    --    EMIT only -- canReceive checks isOn alone, so a muted-but-on radio
+    --    EMIT only: canReceive checks isOn alone, so a muted-but-on radio
     --    still receives fine; only an OFF radio in hand could mask it).
     --    tryRegisterReceiver already picks the single best per frequency.
     local carriedRadios = TAZC_Radio.getAllPlayerRadios(player)

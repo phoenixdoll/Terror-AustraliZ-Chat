@@ -1,23 +1,23 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Chat Input History (pure ring buffer)
+    Terror AustraliZ Chat: Chat Input History (pure ring buffer)
 
     A per-session ring of SENT messages for the chat text entry's Up/Down
     recall. Pulled out of TAZC_Input.lua's textEntry.onKeyStart glue so the
     cycle/draft/dedup/cap logic can be driven directly by the offline test
-    harness -- the widget-glue key hook itself (real GLFW key codes, the
+    harness. The widget-glue key hook itself (real GLFW key codes, the
     real ISTextEntryBox) stays in TAZC_Input.lua and is live-verify only.
 
     SESSION-MEMORY ONLY: an TAZC_InputHistory instance lives in RAM for as
     long as the client process does. It is never written to disk and
-    starts EMPTY every login -- by design (see the commission's ruling),
+    starts EMPTY every login, by design (see the commission's ruling),
     not an oversight.
 
     SEMANTICS:
     - add(text): record a message that was actually SENT. Empty text is
       ignored. A text identical to the most recent entry is NOT re-added
-      (no duplicates-in-a-row), but every add() -- including that no-op
-      dedup case -- ends any in-progress browse and clears the draft, since
+      (no duplicates-in-a-row), but every add() (including that no-op
+      dedup case) ends any in-progress browse and clears the draft, since
       a real send means the box is blank again and browsing is over.
     - up(currentText): cycle one step OLDER. The first step away from the
       "not browsing" position (index 0) captures currentText as the draft,
@@ -76,7 +76,7 @@ function TAZC_InputHistory:add(text)
     end
 
     -- A send always ends browsing, whether or not this call actually
-    -- inserted a new entry -- the box is blank again either way.
+    -- inserted a new entry; the box is blank again either way.
     self.index = 0
     self.draft = ""
 end
@@ -85,7 +85,7 @@ end
     Cycle one step older. currentText is whatever's live in the box right
     now; captured as the draft only on the first step away from index 0.
     Returns the entry to show, or nil if already at the oldest (or there
-    is no history at all) -- callers should leave the box untouched.
+    is no history at all); callers should leave the box untouched.
 ]]
 function TAZC_InputHistory:up(currentText)
     if #self.entries == 0 or self.index >= #self.entries then

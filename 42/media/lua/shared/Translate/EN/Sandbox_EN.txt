@@ -14,7 +14,7 @@ Sandbox_EN = {
     Sandbox_TAZC_LowRange_tooltip = "Distance in tiles for subdued speech (/low). <LINE> Recommended: 6",
 
     Sandbox_TAZC_MaxMessageLength = "Max Message Length",
-    Sandbox_TAZC_MaxMessageLength_tooltip = "Longest a single chat message may be, in characters. Vanilla PZ caps its chat box near 250; this lifts that limit. <LINE> Messages past 2000 aren't allowed -- and very long ones make tall speech bubbles. <LINE> Takes effect on relog. <LINE> Recommended: 500",
+    Sandbox_TAZC_MaxMessageLength_tooltip = "Longest a single chat message may be, in characters. Vanilla PZ caps its chat box near 250; this lifts that limit. <LINE> Messages past 2000 aren't allowed, and very long ones make tall speech bubbles. <LINE> Takes effect on relog. <LINE> Recommended: 500",
 
     Sandbox_TAZC_BubbleDuration = "Bubble Duration",
     Sandbox_TAZC_BubbleDuration_tooltip = "How long speech bubbles stay visible (seconds). <LINE> Recommended: 5",
@@ -70,38 +70,38 @@ Sandbox_EN = {
     Sandbox_TAZC_TranslationEnabled_tooltip = "Enable the player-facing /translate command (English<->Turkish, self-display only). <LINE> Experimental: output has not been validated by native speakers. <LINE> Default OFF.",
 
     Sandbox_TAZC_TranslationEchoEnabled = "Translation Echo",
-    Sandbox_TAZC_TranslationEchoEnabled_tooltip = "Broadcast a '[Translation]' line alongside translated speech. <LINE> Requires OOC Translator. Reveals content the babble barrier deliberately hides -- safe default is babble. <LINE> Default OFF.",
+    Sandbox_TAZC_TranslationEchoEnabled_tooltip = "Broadcast a '[Translation]' line alongside translated speech. <LINE> Requires OOC Translator. Reveals content the babble barrier deliberately hides. Safe default is babble. <LINE> Default OFF.",
     Sandbox_TAZC_AddressedDistance = "Addressed Distance",
     Sandbox_TAZC_AddressedDistance_tooltip = "Proximity speech heard from within this many tiles counts as addressed to the listener (full language-learning weight); further out is overhearing (reduced weight). <LINE> Recommended: 6",
     Sandbox_TAZC_LanguagesEnabled = "Language Barrier",
     Sandbox_TAZC_LanguagesEnabled_tooltip = "Master switch for the roleplay language system. When enabled, speech in a character language reaches listeners as babble until they pick the words up by listening. <LINE> Set FALSE to run Terror AustraliZ Chat as a chat mod only: everyone's speech renders plainly, no babble, no word-learning. Progress already earned is kept, just dormant, and returns if re-enabled.",
 
     Sandbox_TAZC_ASLEnabled = "ASL Enabled",
-    Sandbox_TAZC_ASLEnabled_tooltip = "Allow American Sign Language as a speaking language. Signing needs a free hand and line of sight to receive -- it never transmits over radio. <LINE> Disabling this stops new speaking selection; anyone who already knows ASL keeps that knowledge, just dormant.",
+    Sandbox_TAZC_ASLEnabled_tooltip = "Allow American Sign Language as a speaking language. Signing needs a free hand and line of sight to receive. It never transmits over radio. <LINE> Disabling this stops new speaking selection; anyone who already knows ASL keeps that knowledge, just dormant.",
 
     Sandbox_TAZC_DeafTraitEnforced = "Deaf Trait Enforced",
-    Sandbox_TAZC_DeafTraitEnforced_tooltip = "A character with the Deaf trait hears no spoken chat content on any channel, and can read signing fully (subject to sight) or lips partially (a Deaf character who can see a nearby speaker, real lipreading is always lossy). <LINE> Disable to ignore the Deaf trait entirely -- everyone hears normally regardless of trait.",
+    Sandbox_TAZC_DeafTraitEnforced_tooltip = "A character with the Deaf trait hears no spoken chat content on any channel, and can read signing fully (subject to sight) or lips partially (a Deaf character who can see a nearby speaker, real lipreading is always lossy). <LINE> Disable to ignore the Deaf trait entirely. Everyone hears normally regardless of trait.",
 
     Sandbox_TAZC_LanguagesDeathReset = "Languages After Death",
-    Sandbox_TAZC_LanguagesDeathReset_tooltip = "Language knowledge is tied to the account, so a brand-new character starts already carrying every word the previous one earned. This controls what happens when that carry-over is detected. <LINE> <LINE> Notify: the player is told what carried over, with the /forget commands to let it go themselves; online admins get a ready-made /lang reset line. Honor-system -- fits most RP servers. <LINE> Auto Reset: the old life's languages are wiped automatically. Strictest new-life immersion. <LINE> Off: new characters quietly inherit their predecessor's tongues -- use if reincarnation is your server's fiction. <LINE> Recommended: Notify",
+    Sandbox_TAZC_LanguagesDeathReset_tooltip = "Language knowledge is tied to the account, so a brand-new character starts already carrying every word the previous one earned. This controls what happens when that carry-over is detected. <LINE> <LINE> Notify: the player is told what carried over, with the /forget commands to let it go themselves; online admins get a ready-made /lang reset line. Honor-system. Fits most RP servers. <LINE> Auto Reset: the old life's languages are wiped automatically. Strictest new-life immersion. <LINE> Off: new characters quietly inherit their predecessor's tongues. Use if reincarnation is your server's fiction. <LINE> Recommended: Notify",
     Sandbox_TAZC_LanguagesDeathReset_option1 = "Notify",
     Sandbox_TAZC_LanguagesDeathReset_option2 = "Auto Reset",
     Sandbox_TAZC_LanguagesDeathReset_option3 = "Off",
 
     Sandbox_TAZC_AcquisitionSpeed = "Learning Speed",
-    Sandbox_TAZC_AcquisitionSpeed_tooltip = "How fast characters pick up languages by listening. Rescales how many hearings a word needs to click, settle in, and become speakable -- and how long it lingers before fading -- without changing how learning feels. <LINE> <LINE> Slow: about 1.5x the listening. For long-arc servers where fluency should take months. <LINE> Default: the shipped calibration -- weeks of regular play. <LINE> Fast: about half the listening. For shorter campaigns or casual RP.",
+    Sandbox_TAZC_AcquisitionSpeed_tooltip = "How fast characters pick up languages by listening. Rescales how many hearings a word needs to click, settle in, and become speakable (and how long it lingers before fading) without changing how learning feels. <LINE> <LINE> Slow: about 1.5x the listening. For long-arc servers where fluency should take months. <LINE> Default: the shipped calibration, weeks of regular play. <LINE> Fast: about half the listening. For shorter campaigns or casual RP.",
     Sandbox_TAZC_AcquisitionSpeed_option1 = "Slow",
     Sandbox_TAZC_AcquisitionSpeed_option2 = "Default",
     Sandbox_TAZC_AcquisitionSpeed_option3 = "Fast",
 
     Sandbox_TAZC_SignGestureEnabled = "Signing Gestures",
-    Sandbox_TAZC_SignGestureEnabled_tooltip = "When a signed (ASL) message is sent, play a hand-gesture emote on the signer's own avatar. Presentation only -- no gameplay reads it, and it never affects other players.",
+    Sandbox_TAZC_SignGestureEnabled_tooltip = "When a signed (ASL) message is sent, play a hand-gesture emote on the signer's own avatar. Presentation only. No gameplay reads it, and it never affects other players.",
 
     Sandbox_TAZC_SignGestureCooldown = "Signing Gesture Cooldown",
     Sandbox_TAZC_SignGestureCooldown_tooltip = "Minimum seconds between signing-gesture emotes on the same character, so a burst of signed messages doesn't windmill the avatar's hands. <LINE> Recommended: 5",
 
     Sandbox_TAZC_SignGestureDefault = "Signing Gesture (Say/Whisper/Low)",
-    Sandbox_TAZC_SignGestureDefault_tooltip = "The emote played on a signer's own avatar for ordinary signed speech (say, whisper, low) -- the subtle version. <LINE> Purely cosmetic; tune to taste.",
+    Sandbox_TAZC_SignGestureDefault_tooltip = "The emote played on a signer's own avatar for ordinary signed speech (say, whisper, low), the subtle version. <LINE> Purely cosmetic; tune to taste.",
     Sandbox_TAZC_SignGestureDefault_option1 = "Shrug",
     Sandbox_TAZC_SignGestureDefault_option2 = "Wave Hi",
     Sandbox_TAZC_SignGestureDefault_option3 = "Thank You",
@@ -114,7 +114,7 @@ Sandbox_EN = {
     Sandbox_TAZC_SignGestureDefault_option10 = "Thumbs Up",
 
     Sandbox_TAZC_SignGestureYell = "Signing Gesture (Yell / Sign-Shout)",
-    Sandbox_TAZC_SignGestureYell_tooltip = "The emote played on a signer's own avatar for sign-shout (yell) -- the big, emphatic, visually-conspicuous version. <LINE> Purely cosmetic; tune to taste.",
+    Sandbox_TAZC_SignGestureYell_tooltip = "The emote played on a signer's own avatar for sign-shout (yell), the big, emphatic, visually-conspicuous version. <LINE> Purely cosmetic; tune to taste.",
     Sandbox_TAZC_SignGestureYell_option1 = "Shrug",
     Sandbox_TAZC_SignGestureYell_option2 = "Wave Hi",
     Sandbox_TAZC_SignGestureYell_option3 = "Thank You",

@@ -1,5 +1,5 @@
 -- ============================================================================
--- TAZC_PaletteFormsData -- GENERATED from data/forms.tsv
+-- TAZC_PaletteFormsData: GENERATED from data/forms.tsv
 --
 -- DO NOT EDIT BY HAND. Run `python3 devtools/generate_palette_forms.py`
 -- then `python3 devtools/mc_escape_multibyte.py <this file> --in-place`

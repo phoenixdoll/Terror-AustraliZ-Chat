@@ -1,22 +1,22 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Babble First-Contact Hint
+    Terror AustraliZ Chat: Babble First-Contact Hint
 
     Pure decision logic for the one-time "you're hearing babble" onboarding
     hint (see TAZC_Client.onChatMessage for where this gets wired to the real
     chat panel + player modData). Deliberately has NO top-level PZ API calls
-    and NO requires of UI-deriving modules, so -- unlike TAZC_Client itself --
+    and NO requires of UI-deriving modules, so, unlike TAZC_Client itself,
     it loads under the offline test harness (devtools/tests_offline).
 
     THE SIGNAL: TAZC_Server additively sets msgData.babbled = true exactly when
     an utterance carried a real language (the speaker wasn't speaking
     English) AND this specific listener wasn't given the language tag (not
-    native, hasn't identified it yet) -- i.e. genuinely unlabeled babble for
+    native, hasn't identified it yet), i.e. genuinely unlabeled babble for
     THIS receiver. It is never set on the speaker's own echo. See TAZC_Server's
     sendChatToReceiver for the additive flag itself.
 
     THE ONCE-FLAG: consumeOnce() takes an injected store table (the real
-    caller passes the local player's getModData() table -- the same
+    caller passes the local player's getModData() table; the same
     per-character-stamp idiom TAZC_Server's checkFreshCharacter already uses
     for the fresh-character notice) so the once-logic is testable without
     touching any PZ API.
@@ -45,7 +45,7 @@ end
 
 --[[
     Once-per-character consumption against an injected store (shaped like
-    player:getModData() -- a plain table). Returns true (and marks the store
+    player:getModData(), a plain table). Returns true (and marks the store
     consumed) the FIRST time it is called against a fresh store; false on
     every subsequent call with the same store.
 

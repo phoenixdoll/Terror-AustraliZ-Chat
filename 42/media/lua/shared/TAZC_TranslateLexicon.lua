@@ -1,5 +1,5 @@
 -- ============================================================================
--- TAZC_TranslateLexicon -- runtime API + indices over the English/Turkish
+-- TAZC_TranslateLexicon: runtime API + indices over the English/Turkish
 -- lexicon data.
 --
 -- The lexicon DATA (entries table, irregular past forms) lives in
@@ -102,7 +102,7 @@ local indexAll = {}  -- 8.9.19+: surface -> list of ALL entries (multi-POS suppo
 -- coincide with another entry's tr surface form. Example: hungry.a has
 -- tr="aç" (predicate adjective); open.v has tr_stem="aç" (stem of açmak).
 -- Both are real Turkish words spelled identically. Correct interpretation
--- depends on context -- a bare "Aç" is the adjective; "Açıyor" is the
+-- depends on context: a bare "Aç" is the adjective; "Açıyor" is the
 -- verb in -iyor present continuous.
 --
 -- Resolution: split the index. trIndex holds canonical surface forms

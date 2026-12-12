@@ -1,16 +1,16 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Avatar Windows (client UI)
+    Terror AustraliZ Chat: Avatar Windows (client UI)
 
     Two small ISCollapsableWindow panels for the portrait system:
 
-      Upload window ("Chat Portrait") -- reached from right-clicking your
+      Upload window ("Chat Portrait"), reached from right-clicking your
       own character -> "Choose Chat Avatar...". Shows the portrait found in
       the request folder (with a live preview) or warm instructions with
       the exact drop path. Sending is one click; taking a portrait down is
       one more.
 
-      Review window ("Portraits Awaiting a Look-Over") -- moderators only
+      Review window ("Portraits Awaiting a Look-Over"), moderators only
       (client-side gate is UX; the server re-verifies every verdict).
       Cycles through the pending queue one portrait at a time with
       approve / send-back buttons.
@@ -190,7 +190,7 @@ function UploadWindow:renderContent()
 
     local probe = self.probe
     if not probe then
-        line("Leave a portrait for me here -- a PNG,")
+        line("Leave a portrait for me here, a PNG,")
         line(string.format("exactly %d by %d, named avatar.png:",
             TAZC_AvatarIO.WIDTH, TAZC_AvatarIO.HEIGHT))
         y = y + 4
@@ -219,9 +219,9 @@ function UploadWindow:renderContent()
     if status and status.approved and status.approved.checksum == c then
         line("This portrait already hangs where you speak.", 0.6, 0.85, 0.6)
     elseif status and status.pending and status.pending.checksum == c then
-        line("It's with the keepers -- awaiting a look-over.", 0.6, 0.8, 0.9)
+        line("It's with the keepers, awaiting a look-over.", 0.6, 0.8, 0.9)
     elseif TAZC_Avatar.isSubmitInFlight(c) then
-        line("Off it goes -- someone will look it over soon.", 0.6, 0.85, 0.6)
+        line("Off it goes, someone will look it over soon.", 0.6, 0.85, 0.6)
     else
         line("Here's what I found. Shall I send it along?")
     end
@@ -232,7 +232,7 @@ function UploadWindow:renderContent()
         self:drawTextureScaled(self.previewTex, px, y, PREVIEW_W, PREVIEW_H, 1, 1, 1, 1)
         self:drawRectBorder(px - 1, y - 1, PREVIEW_W + 2, PREVIEW_H + 2, 0.6, 0.6, 0.6, 0.6)
     else
-        line("(preview unavailable -- the file itself is fine)", 0.7, 0.7, 0.7)
+        line("(preview unavailable, the file itself is fine)", 0.7, 0.7, 0.7)
     end
 end
 
@@ -348,7 +348,7 @@ function ReviewWindow:renderContent()
     local entry, count = self:current()
     local hasButtons = self.approveButton ~= nil
     if not entry then
-        line("Nothing waiting -- the gallery is all caught up.")
+        line("Nothing waiting, the gallery is all caught up.")
         if hasButtons then
             self.approveButton:setVisible(false)
             self.rejectButton:setVisible(false)
@@ -374,7 +374,7 @@ function ReviewWindow:renderContent()
         self:drawTextureScaled(tex, px, y, PREVIEW_W, PREVIEW_H, 1, 1, 1, 1)
         self:drawRectBorder(px - 1, y - 1, PREVIEW_W + 2, PREVIEW_H + 2, 0.6, 0.6, 0.6, 0.6)
     else
-        line("(image still on its way -- give it a moment)", 0.7, 0.7, 0.7)
+        line("(image still on its way, give it a moment)", 0.7, 0.7, 0.7)
     end
 end
 

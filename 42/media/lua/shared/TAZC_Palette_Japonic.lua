@@ -5,16 +5,16 @@
 -- and to sit at the opposite pole from the cluster-heavy Slavic palette.
 --
 -- Identity: standard (Tokyo) Japanese, romanised. Orthography is ASCII-clean
--- wapuro/Hepburn-hybrid romaji -- NO multibyte escaping (unlike the French and
+-- wapuro/Hepburn-hybrid romaji, with NO multibyte escaping (unlike the French and
 -- Turkish palettes): shi/chi/tsu/fu, sh/ch/ts for the sibilant-affricate tells,
 -- long vowels spelled per-kana (ou/oo/aa/ii/uu/ee/ei), geminates doubled
 -- (kk/tt/ss/pp), moraic n written n or nn (never the apostrophe n').
 --
--- DYNASTIC, NOT CADET: this one palette is the broad Japonic-sphere stand-in --
+-- DYNASTIC, NOT CADET: this one palette is the broad Japonic-sphere stand-in:
 -- Japanese and its Japonic varieties (Ryukyuan, historical stages). Players who
 -- want one of those use this palette and self-identify their variety in RP; the
 -- babble stays at the family level rather than splitting into a cadet palette
--- per variety. (Korean is NOT here -- it has strong standalone demand and a
+-- per variety. (Korean is NOT here: it has strong standalone demand and a
 -- distinct sound, so it lives in its own Koreanic palette, TAZC_Palette_Korean.)
 --
 -- ---------------------------------------------------------------------------
@@ -24,7 +24,7 @@
 -- and require coordinating two adjacent morae. The pure TAZC_Babble engine builds
 -- each mora independently, so it cannot force a clean intervocalic geminate
 -- without either risking a non-Japanese cluster (a stop coda colliding with a
--- mismatched following onset) or an engine change -- and engine changes are out
+-- mismatched following onset) or an engine change. Engine changes are out
 -- of scope. Rather than compromise the "clean CV / ZERO clusters" signature,
 -- generated babble models the achievable tells (open CV(y) morae, vowel-or-n
 -- endings, long vowels, sh/ch/ts, palatal glides). Geminates live where they
@@ -37,13 +37,13 @@ local japonic = {
     name   = "Japonic",
     family = "japonic",
 
-    -- Tuning dials -- see TAZC_Babble.lua header for the full schema. Japanese
+    -- Tuning dials. See TAZC_Babble.lua header for the full schema. Japanese
     -- morae are short and open, so:
     --   - lettersPerSyllable is 2 (CV morae track ~2 input letters), giving the
     --     staccato multi-mora rhythm.
     --   - midCodaChance / endingPoolChance are low: syllables are open; the only
     --     coda is moraic n, kept occasional so most morae end in a vowel.
-    --   - elisionPrefixChance is 0 -- Japanese does not apostrophe-elide.
+    --   - elisionPrefixChance is 0: Japanese does not apostrophe-elide.
     tuning = {
         lettersPerSyllable     = 2,
         onsetChance            = 0.9,   -- most morae are CV; only ~10% onsetless (vowel morae)
@@ -71,7 +71,7 @@ local japonic = {
 
     nuclei = {
         -- Short vowels form the clean-CV core; listed 7x each so long vowels
-        -- stay ~13% of nuclei -- most morae are a crisp short vowel, and long
+        -- stay ~13% of nuclei. Most morae are a crisp short vowel, and long
         -- vowels rarely stack more than one per word.
         "a", "a", "a", "a", "a", "a", "a", "i", "i", "i", "i", "i", "i", "i",
         "u", "u", "u", "u", "u", "u", "u", "e", "e", "e", "e", "e", "e", "e",
@@ -89,7 +89,7 @@ local japonic = {
     functionWords = {
         -- Particles and common short words a Japanese speaker sprinkles between
         -- content words. (Any that collide with the engine's English short-word
-        -- guard -- e.g. "no", "to" -- are simply re-rolled; harmless.)
+        -- guard (e.g. "no", "to") are simply re-rolled; harmless.)
         "wa", "ga", "wo", "ni", "no", "to", "de", "mo", "ka", "ya",
         "na", "ne", "yo", "kara", "made", "dake", "hodo", "kana", "sa",
     },
@@ -97,16 +97,16 @@ local japonic = {
     -- Hesitation fillers (see TAZC_Palette_Turkish for schema docs). Inserted by
     -- the production pass on the first failed roll per message; not acquirable.
     fillers = {
-        "eeto",          -- "um / er" -- the universal Japanese filler
+        "eeto",          -- "um / er", the universal Japanese filler
         "ano",           -- "uh / you know" (hesitation use)
-        "maa",           -- "well / I mean" -- trailing-off marker
+        "maa",           -- "well / I mean", trailing-off marker
     },
 
     -- Signature set: distinctive Japonic phonological elements the per-utterance
     -- featuring system promotes. Per utterance `featuredSignatureCount` of these
     -- are featured and their elements get `signatureBoostWeight` in their pool.
     -- (Geminates are a declared tell realised in the lex + mishearing, not force-
-    -- generated -- see the header note; they are intentionally absent here so the
+    -- generated. See the header note; they are intentionally absent here so the
     -- clean-CV / zero-cluster signature is never violated.)
     signatureSet = {
         moraicNEnding      = { category = "coda",    elements = {"n"} },
@@ -117,7 +117,7 @@ local japonic = {
     -- Mishearing rules (babble-resolve). How Japonic's distinctive features
     -- flatten in a generic non-native ear; consumed by TAZC_Babble.resolveWord
     -- for the "misheard" resolution state. Ordered {from, to}; whole-cluster
-    -- rules run before single-letter ones. DRAFT -- for review.
+    -- rules run before single-letter ones. DRAFT: for review.
     --   geminate -> single (kk/tt/ss/pp -> k/t/s/p; tch -> ch first)
     --   long vowel -> short (ou/oo/uu/aa/ii/ee/ei -> o/u/a/i/e)
     --   sh/ch/ts -> s/t (the sibilant-affricate tells flatten)
@@ -131,7 +131,7 @@ local japonic = {
     },
 
     -- Output guard (consumed by TAZC_Babble): real Japanese vulgarities that
-    -- generated babble must never land on -- clean CV combinatorics readily
+    -- generated babble must never land on: clean CV combinatorics readily
     -- produce these (manko, chinko, kuso...), so the guard matters here.
     -- Whole-word, all lowercase. See TAZC_Palette_Turkish for schema docs.
     babbleBlocklist = {
@@ -146,8 +146,8 @@ local japonic = {
     -- ====================================================================
 
     -- concept-keyed lex (CONCEPT_ID -> { l2 = "form" }), sourced from
-    -- data/forms.tsv (the japonic column) via devtools/generate_palette_forms.py
-    -- -- the same data-source pattern as TAZC_Concepts; edit the TSV, then
+    -- data/forms.tsv (the japonic column) via devtools/generate_palette_forms.py.
+    -- The same data-source pattern as TAZC_Concepts; edit the TSV, then
     -- regenerate + escape (see the TAZC_PaletteFormsData.lua header). Forms are
     -- standard-Japanese romaji: verbs in dictionary form (taberu, iku); nouns in
     -- base form; adjectives in their citation form (i- or na-adjective base).
@@ -156,13 +156,13 @@ local japonic = {
     -- These forms are DRAFTS pending native-speaker review (flagged in the TSV
     -- `note` column). Translation choices worth knowing (beyond the many romaji
     -- homophones and real conflations, all noted in forms.tsv):
-    --   ASK = tazuneru       -- 尋ねる 'inquire'; 聞く kiku doubles as hear/ask,
-    --                           so the dedicated verb keeps ASK != HEAR
-    --   SMELL = kagu         -- 嗅ぐ 'to sniff/perceive'; 匂う niou is the emit
-    --                           direction, the opposite sense
-    --   HEAL = iyasu / FIX = naosu -- 癒す vs 直す, splitting the naosu homophone
-    --   LOOK = nagameru / SEE = miru -- 眺める vs 見る, splitting 見る
-    --   SKIN = hada          -- 肌; keeps RIVER/LEATHER=kawa (川/革) distinct
+    --   ASK = tazuneru: 尋ねる 'inquire'; 聞く kiku doubles as hear/ask,
+    --                   so the dedicated verb keeps ASK != HEAR
+    --   SMELL = kagu: 嗅ぐ 'to sniff/perceive'; 匂う niou is the emit
+    --                 direction, the opposite sense
+    --   HEAL = iyasu / FIX = naosu: 癒す vs 直す, splitting the naosu homophone
+    --   LOOK = nagameru / SEE = miru: 眺める vs 見る, splitting 見る
+    --   SKIN = hada: 肌; keeps RIVER/LEATHER=kawa (川/革) distinct
     --   Real single-word conflations honoured directly (Japanese has one word):
     --     FOOT = LEG = ashi, FINGER = TOE = yubi, CHEST = BREAST = mune,
     --     MONTH = MOON = tsuki, FLESH = MEAT = niku, JAW = CHIN = ago,
@@ -177,11 +177,11 @@ local japonic = {
     -- Entries are a subset of lex L2 forms; forms outside the lex have no
     -- rank-lookup effect. Generated by devtools/generate_rankings.py from the
     -- concepts' English-frequency percentile (japonic has no frozen 8.16.1
-    -- baseline -- it never shipped -- so ALL forms flow through the insertion
+    -- baseline, since it never shipped, so ALL forms flow through the insertion
     -- rule; see the generator docstring). Regenerate after editing forms.tsv;
     -- do NOT hand-edit.
     zipf = {
-        -- GENERATED by devtools/generate_rankings.py -- do NOT hand-edit.
+        -- GENERATED by devtools/generate_rankings.py. Do NOT hand-edit.
         -- Order: frozen 8.16.1 baseline + frequency-anchored insertions
         -- (see generator docstring). Regenerate after editing forms.tsv.
         -- Rank 1-10
@@ -302,7 +302,7 @@ local japonic = {
     -- semantic neighborhoods; palettes no longer declare their own.
 
     -- ========================================================================
-    -- CULTURAL BLOCK -- see TAZC_Palette_French for full schema docs.
+    -- CULTURAL BLOCK: see TAZC_Palette_French for full schema docs.
     --
     -- Japanese has a rich stock of set phrases (aisatsu) that natives use by
     -- convention and that no amount of lexical exposure lets a non-native
@@ -322,7 +322,7 @@ local japonic = {
 }
 
 -- Self-register with the language system. Adding/removing this line is the
--- only integration touchpoint -- TAZC_Lang doesn't need to know we exist.
+-- only integration touchpoint. TAZC_Lang doesn't need to know we exist.
 require("TAZC_LangRegistry").register("japonic", japonic)
 
 return japonic

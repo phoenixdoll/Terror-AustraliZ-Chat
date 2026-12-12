@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Core Module
+    Terror AustraliZ Chat: Core Module
     
     Single source of truth for version, debug configuration, and shared
     utilities used across client/server/shared modules.
@@ -21,7 +21,7 @@ local TAZC_Core = {}
 -- CANONICAL source of truth for Terror AustraliZ Chat's version.
 -- At release time, propagate this value to:
 --   - mod.info (modversion line)
---   - 42/mod.info (modversion line -- Build 42 manifest; easy to miss)
+--   - 42/mod.info (modversion line: Build 42 manifest; easy to miss)
 --   - README.md (Version: line)
 --   - CHANGELOG.md (close [Unreleased] and tag with the new version)
 -- ============================================================================
@@ -73,12 +73,12 @@ TAZC_Core.DEBUG_MODULES = {
 
 -- ============================================================================
 -- SERVER-INTERCEPTED SLASH COMMANDS
--- The command words TAZC_Server.lua's SLASH_HANDLERS answers server-side --
+-- The command words TAZC_Server.lua's SLASH_HANDLERS answers server-side;
 -- not an ordinary channel prefix. TAZC_Input.lua's isMCServerCommand must
 -- forward exactly these, or a client never reaches the server at all
 -- (vanilla silently swallows an unrecognized "/" command). Single source
 -- for both sides: client and server run in separate Lua states and never
--- share memory, so this array -- not a runtime handoff -- is what actually
+-- share memory, so this array (not a runtime handoff) is what actually
 -- holds across that boundary. Order matches TAZC_Server's SLASH_HANDLER_IMPLS
 -- positionally; see that table's own comment.
 -- ============================================================================
@@ -137,23 +137,23 @@ TAZC_Core.Display = {
 -- language-acquisition convention: SOFT_PURPLE marks acquired/comprehended
 -- L2 content wherever it appears (chat bracket, /lex output, future gradient
 -- render). When a partial-comprehension treatment lands in v8.5 phase 2, it
--- reuses SOFT_PURPLE at a lower alpha -- same family, less presence.
+-- reuses SOFT_PURPLE at a lower alpha; same family, less presence.
 -- ============================================================================
 
 TAZC_Core.Colors = {
-    -- L2 acquisition family -- the v8.5 four-state render palette.
+    -- L2 acquisition family: the v8.5 four-state render palette.
     -- ACQUIRED_FRESH: honey-gold "reward" for a freshly-learned word (full
     -- alpha once familiar; 0.25-0.75 anticipation alpha while still fresh).
     -- ACQUIRED_FAMILIAR: soft purple "settled aside" for words consolidated
     -- into baseline knowledge (0.85 alpha); also /lex's Native: color.
     -- INHERITED_GREY (v8.6): desaturated purple for cultural content a
-    -- non-native can see but never acquire (0.65 alpha -- less present than
+    -- non-native can see but never acquire (0.65 alpha; less present than
     -- peak anticipation, since unreachable ranks below approaching).
     ACQUIRED_FRESH    = {225, 195, 110},  -- honey-gold reward
     ACQUIRED_FAMILIAR = {180, 160, 210},  -- soft purple aside
     INHERITED_GREY    = {165, 155, 180},  -- v8.6 cultural / inherited
 
-    -- Inline markup colors -- single source for parseColorSegments' defaults
+    -- Inline markup colors: single source for parseColorSegments' defaults
     -- and TAZC_Config.ChannelColors' emote/mood entries.
     EMOTE_AMBER = {255, 190, 128},  -- *emote* asterisks
     MOOD_PURPLE = {174, 109, 181},  -- **mood** double-asterisks
@@ -237,7 +237,7 @@ function TAZC_Core.parseColorSegments(text, baseColor, stripAsterisks, emoteColo
                 end
                 pos = closePos + 2
             else
-                -- No closing ** - treat rest as normal text
+                -- No closing **: treat rest as normal text
                 table.insert(segments, { text = text:sub(pos), color = baseColor })
                 break
             end
@@ -270,12 +270,12 @@ function TAZC_Core.parseColorSegments(text, baseColor, stripAsterisks, emoteColo
                 end
                 pos = closePos + 1
             else
-                -- No closing * - treat rest as normal text
+                -- No closing *: treat rest as normal text
                 table.insert(segments, { text = text:sub(pos), color = baseColor })
                 break
             end
         else
-            -- Regular text - find next asterisk
+            -- Regular text: find next asterisk
             local nextAsterisk = text:find("%*", pos)
             if nextAsterisk then
                 if nextAsterisk > pos then
@@ -283,7 +283,7 @@ function TAZC_Core.parseColorSegments(text, baseColor, stripAsterisks, emoteColo
                 end
                 pos = nextAsterisk
             else
-                -- No more asterisks - rest is normal text
+                -- No more asterisks: rest is normal text
                 if pos <= #text then
                     table.insert(segments, { text = text:sub(pos), color = baseColor })
                 end
@@ -322,7 +322,7 @@ function TAZC_Core.consolidateChunks(words)
         if sameColor and sameAlpha then
             currentChunk.text = currentChunk.text .. " " .. word.text
         else
-            -- Different color or alpha - start new chunk (with leading space)
+            -- Different color or alpha: start new chunk (with leading space)
             table.insert(chunks, currentChunk)
             currentChunk = {text = " " .. word.text, color = word.color, alpha = word.alpha}
         end
@@ -406,8 +406,8 @@ end
     unchanged. safeGet doesn't: a call that runs without error but hands
     back nil still falls back to `default`, same as an outright pcall
     failure. For a client UI reading engine getters, "the call errored" and
-    "the call quietly returned nothing" both mean the same thing --
-    nothing to show -- so callers that can't and needn't tell those apart
+    "the call quietly returned nothing" both mean the same thing (nothing
+    to show), so callers that can't and needn't tell those apart
     get one substitution rule instead of two.
 
     @param fn       Function to call
@@ -440,9 +440,9 @@ end
 
     Returns true iff the player's access level reads back exactly "admin".
     Wraps the getAccessLevel() call in TAZC_Core.safe so a read failure
-    defaults to "none" (non-admin) rather than erroring -- the same
+    defaults to "none" (non-admin) rather than erroring. The same
     pcall-guarded shape every server-side admin gate re-implemented before
-    this helper existed. No message sending, no other behavior -- callers
+    this helper existed. No message sending, no other behavior; callers
     own their own refusal text.
 
     @param player  IsoPlayer to check
@@ -461,7 +461,7 @@ end
     The one formula five call sites (TAZC_Server, TAZC_Anonymity, TAZC_Bio,
     TAZC_Radio x2) computed inline before this dedup. Each site keeps its OWN
     coordinate-fetch safety net (pcall / safeGet / TAZC_Core.safe, with
-    differing nil-distance defaults) -- only the dx/dy/sqrt arithmetic
+    differing nil-distance defaults); only the dx/dy/sqrt arithmetic
     itself is shared here.
 
     @param x1, y1  First point
@@ -491,7 +491,7 @@ end
     isEmpty: test whether a table has no keys.
     
     Idiomatic Lua is `next(t) == nil`, but PZ's Kahlua VM doesn't expose the
-    global `next` function -- it only exposes the iterator protocol via pairs().
+    global `next` function; it only exposes the iterator protocol via pairs().
     Calling `next(t)` directly results in "Object tried to call nil" because
     the `next` identifier resolves to nil in the sandbox.
     

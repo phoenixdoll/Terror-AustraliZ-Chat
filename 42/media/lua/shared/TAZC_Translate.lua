@@ -1,5 +1,5 @@
 -- ============================================================================
--- TAZC_Translate -- English to Turkish translation engine (v1 proof of concept)
+-- TAZC_Translate: English to Turkish translation engine (v1 proof of concept)
 --
 -- This is the minimal subset of TRANSLATOR_SPEC.md sufficient to translate
 -- corpus.011-019 (simple SVO sentences in present progressive across all
@@ -66,7 +66,7 @@ M.VERSION = "0.2"
 -- This list is the engine's spec for "what is slang we let through". Add
 -- entries here when corpus analysis shows a high-frequency leak that
 -- belongs in this bucket. Don't add entries for words that DO have a
--- good Turkish translation -- those belong in the lexicon proper.
+-- good Turkish translation. Those belong in the lexicon proper.
 local SLANG_PASSTHROUGH = {
     -- General internet/chat shorthand
     ["lol"]    = true, ["lmao"]   = true, ["lmfao"]  = true, ["rofl"]   = true,
@@ -174,7 +174,7 @@ local CONTRACTIONS = {
     ["they'll"]  = "they will",
     -- Lazy / apostrophe-less variants. These are the forms native typers
     -- produce when texting fast: "im", "dont", "youre", etc. Listed in a
-    -- separate block so the policy is explicit -- we accept these even
+    -- separate block so the policy is explicit: we accept these even
     -- though they're grammatically incorrect in formal writing, because
     -- roleplayers will type them.
     --
@@ -265,7 +265,7 @@ local CONTRACTIONS = {
     ["havent"]   = "have not",
     -- 9.0+ Mosaic: do-family apostrophe-less. Common in chat ("dont
     -- shoot", "didnt see"). The do-family is critical because it
-    -- carries past-tense marking — without recognition, "didnt see"
+    -- carries past-tense marking. Without recognition, "didnt see"
     -- would parse as "see" present rather than "did not see".
     ["dont"]     = "do not",
     ["doesnt"]   = "does not",
@@ -362,7 +362,7 @@ local CONTRACTIONS = {
     ["itll"]      = "it will",
     ["thatll"]    = "that will",
     ["theyll"]    = "they will",
-    -- NB: "hell"/"shell" deliberately excluded — too ambiguous with noun usage.
+    -- NB: "hell"/"shell" deliberately excluded, too ambiguous with noun usage.
     -- More chat shortform
     ["cmon"]      = "come on",
     ["c'mon"]     = "come on",
@@ -475,7 +475,7 @@ local CONTROL_PATTERNS = {
     { match = "about to",  replace = "will",   guard = "verb_after" },
     -- "used to X" -> habitual past (closest Turkish form is -irdi/-erdi)
     -- For chat we approximate as "would" which generates the conditional
-    -- past form -- close enough.
+    -- past form, close enough.
     { match = "used to",   replace = "would",  guard = "verb_after" },
     -- 9.0+ Mosaic: pseudo-imperative "go VERB" -> bare VERB. English
     -- "go play with your toy" is structurally a sequence (go-AND-play)
@@ -519,7 +519,7 @@ local CONTROL_PATTERNS = {
     -- Most CONTROL_PATTERNS replace with another English word; here we
     -- inject Turkish directly because no English single-word equivalent
     -- captures "en azından". The engine sees "en azından" and treats it
-    -- as an unknown (passthrough) — but it's already Turkish so it lands
+    -- as an unknown (passthrough), but it's already Turkish so it lands
     -- correctly in output.
     { match = "at least",  replace = "en az\196\177ndan" },
     -- 9.0+ Mosaic: "as well as X" -> "and X". Coordinator meaning
@@ -563,7 +563,7 @@ local CONTROL_PATTERNS = {
     --   "couple of zombies"           -> "few zombies"        -> "Birkaç zombi"
     --   "many of the guards are dead" -> "many guards are dead"
     --
-    -- "out of X" deliberately NOT rewritten — the cases split between
+    -- "out of X" deliberately NOT rewritten: the cases split between
     -- status (out of ammo = no ammo) and movement (out of building),
     -- and the engine's existential-negative path doesn't compose well
     -- with the "no X" rewrite for the status sense. Handled later via
@@ -587,7 +587,7 @@ local CONTROL_PATTERNS = {
     { match = "much of the",   replace = "much" },
     { match = "much of",       replace = "much" },
     -- 9.0+ Mosaic: container-of rewrites. "a bottle of water" -> "bottle
-    -- water" — Turkish doesn't use "of" between container and content
+    -- water". Turkish doesn't use "of" between container and content
     -- ("şişe su" or "bir şişe su"). Drop "of" so the engine treats
     -- container and content as adjacent NPs.
     { match = "a bottle of", replace = "bottle" },
@@ -635,7 +635,7 @@ local function normalize(text)
                 :gsub("\226\128\178", "'")
 
     -- 9.0+ Mosaic: semicolon-as-apostrophe normalize. Chat users type
-    -- "i;ve" / "i;m" / "don;t" instead of "i've"/"i'm"/"don't" — the
+    -- "i;ve" / "i;m" / "don;t" instead of "i've"/"i'm"/"don't". The
     -- semicolon and apostrophe share the same keyboard region and on
     -- some layouts (esp. mobile) the typo is frequent. When a semicolon
     -- sits BETWEEN two letter-characters (no space), it's almost always
@@ -644,10 +644,10 @@ local function normalize(text)
     text = text:gsub("(%a);(%a)", "%1'%2")
 
     -- 9.0+ Mosaic: chat-style "-in'" -> "-ing" canonicalization. Patterns
-    -- like "goin'", "doin'", "huntin'", "kiddin'" — the apostrophe stands
+    -- like "goin'", "doin'", "huntin'", "kiddin'". The apostrophe stands
     -- in for the dropped 'g'. Restore the 'g' before tokenization so
     -- regular lex lookup matches the canonical form. The pattern is
-    -- letter + "in'" (case-insensitive via the gsub on lower text — but
+    -- letter + "in'" (case-insensitive via the gsub on lower text, but
     -- we want to preserve case, so apply the pattern directly).
     text = text:gsub("(%a)in'(%s)", "%1ing%2")
     text = text:gsub("(%a)in'$", "%1ing")
@@ -666,7 +666,7 @@ local function normalize(text)
     for word in text:gmatch("%S+") do
         -- 9.0+ Mosaic: peel off both leading and trailing punctuation so
         -- contractions in chat-formatted quoting still match.
-        -- Examples: ''I'm gonna' — the leading '' and possibly trailing
+        -- Examples: ''I'm gonna': the leading '' and possibly trailing
         -- punctuation must not prevent "I'm" from matching CONTRACTIONS.
         -- We capture the prefix and terminator separately so they can be
         -- re-attached if no replacement matches.
@@ -676,7 +676,7 @@ local function normalize(text)
         local coreEnd = #word - #terminator
         local core
         if coreStart > coreEnd then
-            -- Word is ALL punctuation — no core to look up. Pass through.
+            -- Word is ALL punctuation. No core to look up. Pass through.
             table.insert(out, word)
         else
             core = word:sub(coreStart, coreEnd)
@@ -779,7 +779,7 @@ local function normalize(text)
                     if e.pos == "NOUN" then nextIsNoun = true; break end
                 end
                 -- Check: is rawStem+s a REGISTERED plural form in lex?
-                -- If YES, it's a real plural ("Cars" / "Apples") — don't
+                -- If YES, it's a real plural ("Cars" / "Apples"), don't
                 -- fire. If NO (or stem has no NOUN entry), treat as proper
                 -- noun possessive ("Marys" / "Bobs" / "Toms").
                 local isRegisteredPlural = false
@@ -829,8 +829,8 @@ local function normalize(text)
     -- Only fires for known ditransitive verbs (give/bring/show/tell/
     -- send/hand/pass/throw/sell/pay/offer) followed by a recipient
     -- pronoun (me/you/him/her/us/them) followed by more content (the
-    -- theme NP). Single-arg cases like "tell me." (no NP) are excluded
-    -- — they're handled by phrasebook.
+    -- theme NP). Single-arg cases like "tell me." (no NP) are excluded.
+    -- They're handled by phrasebook.
     do
         local DITRANS_VERBS = {
             give = true, bring = true, show = true, tell = true,
@@ -863,7 +863,7 @@ local function normalize(text)
                     punct = ""
                 end
                 -- Don't rewrite if `rest` is "to <something>" already
-                -- ("give me to him" — would be a weird sentence, but
+                -- ("give me to him", would be a weird sentence, but
                 -- our pattern shouldn't touch it). Also don't fire
                 -- if `rest` starts with "and" (coordination).
                 local restFirst = restBody:match("^(%w+)") or ""
@@ -909,7 +909,7 @@ local function normalize(text)
 
     -- 9.0+ Mosaic: sentence-initial "Have/Has/Had + PRON + ..." question
     -- rewrite. English perfect-aspect questions invert AUX with subject:
-    -- "Have you eaten?" / "Has she gone?" — declarative form is "You have
+    -- "Have you eaten?" / "Has she gone?". Declarative form is "You have
     -- eaten" / "She has gone". The engine's perfect-aspect handling
     -- works on the declarative form, so we rewrite the inverted form to
     -- declarative. The question reading is preserved by trailing "?"
@@ -961,7 +961,7 @@ end
 -- single-modal equivalent when followed by a verb. Run AFTER the main
 -- normalize() so contractions like "gonna" -> "going to" feed through.
 --
--- The Lexicon module is imported here lazily — at the top of the file
+-- The Lexicon module is imported here lazily: at the top of the file
 -- it would create a circular dependency, since TAZC_TranslateLexicon
 -- imports from TAZC_Translate for some shared utilities in early
 -- iterations. Looking it up at call-time avoids that.
@@ -973,7 +973,7 @@ local function isVerbLike(word)
     local Lexicon = require("TAZC_TranslateLexicon")
     -- Check all entries, not just the first-listed. Words like "do" are
     -- listed as AUX_DO first but can be the main verb in "to do" / "want
-    -- to do" / "going to do" — we still want the control patterns to fire.
+    -- to do" / "going to do". We still want the control patterns to fire.
     local entries = Lexicon.lookupAll and Lexicon.lookupAll(lc) or nil
     if entries then
         for _, e in ipairs(entries) do
@@ -1328,7 +1328,7 @@ local function analyze(tokens, terminator)
                 for _, e in ipairs(candidates) do picks[e.pos] = e end
                 local chosen
 
-                -- R1/R2: "there" — EXIS only when at sentence position 1 with
+                -- R1/R2: "there": EXIS only when at sentence position 1 with
                 -- following AUX (declarative existential) OR when preceded by
                 -- a sentence-initial AUX (inverted existential question).
                 -- Otherwise it's a place adverb: "the cat is there", "I live
@@ -1351,7 +1351,7 @@ local function analyze(tokens, terminator)
                     local prev_e = firstEntries[i - 1]
                     if prev_e and prev_e.pos == "MODAL" then
                         -- 9.0+ Mosaic: MODAL-before always wants VERB.
-                        -- "can open doors" — modal needs a verb to suffix
+                        -- "can open doors". Modal needs a verb to suffix
                         -- onto. Without this rule, "open doors" gets the
                         -- attributive ADJ+NOUN reading and the modal
                         -- leaks. Modal pairing is structural and
@@ -1438,7 +1438,7 @@ local function analyze(tokens, terminator)
                         chosen = picks["ADJ"]
                     elseif hasAuxBefore[i] and not hasNounAfter(i) then
                         -- 9.0+ Mosaic: predicate position after AUX with no
-                        -- following NOUN — "X is sweet", "it is sudden" —
+                        -- following NOUN: "X is sweet", "it is sudden".
                         -- ADJ is the more common reading in chat. The
                         -- previous heuristic preferred NOUN which produced
                         -- e.g. "şekerleme" (candy) for "sweet" predicate.
@@ -1456,7 +1456,7 @@ local function analyze(tokens, terminator)
                 -- possessive determiner ("her book") and the 3sg object
                 -- pronoun ("give it to her"). Pick PRON when:
                 --   * preceded by a PREP AND not followed by a NOUN
-                --     ("to her", "with her", "from her" — bare pronoun)
+                --     ("to her", "with her", "from her", bare pronoun)
                 --   * preceded by a VERB and not followed by a NOUN
                 --     ("see her")
                 -- Otherwise default to POSS (modifies a NOUN that follows:
@@ -1512,7 +1512,7 @@ local function analyze(tokens, terminator)
                         chosen = picks["MODAL"]
                     end
                 -- R5f (9.0+): ADJ + PREP. Words like "near" function
-                -- as both — ADJ ("the near future") and PREP ("near the
+                -- as both: ADJ ("the near future") and PREP ("near the
                 -- river"). When the next token begins an NP, pick PREP.
                 elseif picks["ADJ"] and picks["PREP"] then
                     local next_e = firstEntries[i + 1]
@@ -1525,7 +1525,7 @@ local function analyze(tokens, terminator)
                         chosen = picks["ADJ"]
                     end
                 -- R5e (9.0+): PREP + ADV. Words like "over", "inside",
-                -- "outside", "around" function as both — PREP introducing a
+                -- "outside", "around" function as both: PREP introducing a
                 -- PP ("over the wall", "inside the cell") and ADV
                 -- standalone ("look over there", "go inside"). Heuristic:
                 -- if the next token starts an NP (DET/POSS/NOUN/PRON), pick
@@ -1565,7 +1565,7 @@ local function analyze(tokens, terminator)
                     else
                         chosen = picks["NEG"]
                     end
-                -- R6: AUX_DO + VERB (specifically "do" — both auxiliary
+                -- R6: AUX_DO + VERB (specifically "do", both auxiliary
                 -- and main verb). Pick VERB when:
                 --   * preceded by a MODAL ("what can I do?" -> do is main verb)
                 --   * preceded by another AUX_DO earlier in the sentence
@@ -1640,7 +1640,7 @@ local function analyze(tokens, terminator)
     local sawNegation = false
     local sawExis = false   -- "there is/are" marker
     local sawFutureTemporal = false  -- "tomorrow", "tonight", "soon", "later"
-    local sawPastTemporal = false    -- "yesterday", "ago" — supports past default
+    local sawPastTemporal = false    -- "yesterday", "ago", supports past default
     local isExistentialHave = false  -- predicate is the "have" verb
     local verbIndex
     local auxIndex
@@ -1667,7 +1667,7 @@ local function analyze(tokens, terminator)
         -- 9.0+ Mosaic: slang passthrough. A short, hard-coded list of chat
         -- shorthand that emits as the original English surface instead of
         -- being translated. These are forms a Turkish reader would
-        -- recognize from chat -- "lol", "omw", "smh" -- and that we
+        -- recognize from chat (e.g. "lol", "omw", "smh") and that we
         -- deliberately don't try to render in Turkish (the translation
         -- would be more confusing than the original).
         if SLANG_PASSTHROUGH[lower] then
@@ -1694,7 +1694,7 @@ local function analyze(tokens, terminator)
             -- with surface as the Turkish stem, letting case marking apply.
             -- Excludes sentence-initial position (Take, Run, Stop, etc.)
             -- and non-of contexts (so MODAL+UNKNOWN OOV-verb cases like
-            -- "Can we Retcon" still work — Retcon isn't after "of").
+            -- "Can we Retcon" still work, since Retcon isn't after "of").
             local first = surf:sub(1, 1)
             local isUpper = first ~= "" and first == first:upper()
                             and first ~= first:lower()
@@ -1782,7 +1782,7 @@ local function analyze(tokens, terminator)
                 -- The modal type is the first entry in the lex entry's
                 -- subcat list: e.g. subcat={"will"} for the "will" entry.
                 -- A subcat ending in "_neg" (e.g. "can_neg" for "cannot")
-                -- marks the modal as inherently negated -- no separate
+                -- marks the modal as inherently negated. No separate
                 -- NEG token needed.
                 if entry.subcat and entry.subcat[1] then
                     local raw = entry.subcat[1]
@@ -1943,8 +1943,8 @@ local function analyze(tokens, terminator)
             -- We're conservative: only fire when (a) no VERB was found,
             -- (b) there IS an UNKNOWN-pos token after the modal, (c) that
             -- token is alphabetic (not punctuation/digits). The synthesized
-            -- VERB uses the unknown token's surface as both stem and tr —
-            -- output will be e.g. "Retconabiliriz" which signals to the
+            -- VERB uses the unknown token's surface as both stem and tr.
+            -- Output will be e.g. "Retconabiliriz" which signals to the
             -- Turkish reader "we can [English-Retcon]". Mixed but better
             -- than leaving the modal stranded English.
             if not paired then
@@ -1987,7 +1987,7 @@ local function analyze(tokens, terminator)
                     -- 9.0+ Mosaic: MODAL fully stranded (no VERB, no
                     -- UNKNOWN-pos token to synth onto). Common in chat
                     -- fragments like "all the ammo I can", "wait maybe
-                    -- I can", "what you can" — the verb is implicit and
+                    -- I can", "what you can". The verb is implicit and
                     -- dropped by the speaker.
                     --
                     -- Emit an impersonal Turkish modal form by rewriting
@@ -2078,7 +2078,7 @@ local function analyze(tokens, terminator)
     --     chat constructions: "guitar" mentioned anywhere in the clause
     --     signals music-sense play, even if word-order obscures the
     --     direct-object relation. False positives possible but rare.
-    --   * Only the FIRST matching rule fires — multi-class verbs (if
+    --   * Only the FIRST matching rule fires. Multi-class verbs (if
     --     they emerge) would need a priority field; not needed yet.
     --   * Sense rules apply only to lex-tagged VERBs. Bare V-ing
     --     gerunds and irregular pasts go through the same path because
@@ -2128,11 +2128,11 @@ local function analyze(tokens, terminator)
 
     -- 9.0+ Mosaic: implicit copular for sentence-initial NEG fragments.
     -- "Not bad", "Not so old", "Not really", "Not the worst", "Not in a
-    -- dream" — bare predicate-only negation with no AUX or VERB.
+    -- dream": bare predicate-only negation with no AUX or VERB.
     -- Turkish renders as "X değil" (predicate + değil particle for 3sg).
     --
     -- Detect: sentence starts with NEG; the rest is "predicate-able"
-    -- content — ADJ/ADV/DET/NOUN/PREP/INTERJ allowed; no AUX, no VERB.
+    -- content: ADJ/ADV/DET/NOUN/PREP/INTERJ allowed; no AUX, no VERB.
     -- Predicate head = last ADJ (preferred), else last NOUN, else last
     -- ADV. The predicate gets COPULAR_PRED_ADJ role; sawNegation already
     -- true means the predicate.negated path applies "değil".
@@ -2140,7 +2140,7 @@ local function analyze(tokens, terminator)
     -- The rest of the fragment (DETs, intervening PPs) gets emitted
     -- through normal role assignment. For "not the worst" -> "the worst
     -- değil" -> "En kötü değil" (DET emits nothing). For "not in a
-    -- dream" -> PP + değil — handled through PREP-NP pairing for the
+    -- dream" -> PP + değil, handled through PREP-NP pairing for the
     -- NOUN, then değil at end.
     if not isCopular and not isExistentialBare and not pivot and sawNegation then
         local negIdx, predIdx
@@ -2167,7 +2167,7 @@ local function analyze(tokens, terminator)
                 -- allowed: function words that don't disqualify the
                 -- fragment as predicate-only. CONJ ("but", "and", "yet",
                 -- "though" when categorized as CONJ) prefixes a NEG-frag
-                -- with a discourse marker. "But not safe" — "but" is
+                -- with a discourse marker. "But not safe": "but" is
                 -- discourse, the fragment is still NEG-predicate.
             else
                 saw_only_predicate_content = false
@@ -2184,7 +2184,7 @@ local function analyze(tokens, terminator)
             isCopular = true
             pivot = negIdx
             copularPredicateIndex = predIdx
-            -- ADJ vs NOUN vs ADV: same downstream path — the
+            -- ADJ vs NOUN vs ADV: same downstream path. The
             -- COPULAR_PRED_ADJ role is the catch-all for "bare
             -- predicate". The generator emits stem + değil.
             items[predIdx].role = "COPULAR_PRED_ADJ"
@@ -2334,7 +2334,7 @@ local function analyze(tokens, terminator)
     -- NOUN1 becomes the possessed head (3SG.POSS marker, definite).
     -- NOUN2 becomes the modifier (genitive case).
     -- Intervening DETs on either side are consumed (no Turkish
-    -- determiner needed -- the possessive suffix encodes definiteness).
+    -- determiner needed, since the possessive suffix encodes definiteness).
     -- The "of" PREP is consumed.
     --
     -- Word order: after this pass, swap items so NOUN2 (modifier)
@@ -2345,13 +2345,13 @@ local function analyze(tokens, terminator)
     -- Limitations:
     --   * Pronominal genitives ("end of it" -> "onun sonu") work via
     --     n-buffer + genitive on the pronoun.
-    --   * Chains ("X of Y of Z") not yet supported -- multi-pair
+    --   * Chains ("X of Y of Z") not yet supported: multi-pair
     --     interleaving would require careful ordering; v1 handles only
     --     the first pair detected.
     --   * Genitive isn't the only "of" sense: partitive ("a piece of
     --     bread"), material ("ring of gold"), apposition ("city of
     --     Sydney") could use different Turkish constructions. v1
-    --     treats them all as genitive -- correct often enough, stiff
+    --     treats them all as genitive, correct often enough, stiff
     --     occasionally.
     for i, item in ipairs(items) do
         if item.entry and item.entry.pos == "PREP"
@@ -2534,7 +2534,7 @@ local function analyze(tokens, terminator)
             for j = i + 1, #items do
                 local p = items[j].pos
                 if p == "DET" or p == "ADJ" or p == "POSS" then
-                    -- skip — these belong to the NP
+                    -- skip, these belong to the NP
                 else
                     if p == "NOUN" or p == "PRON" then
                         nounIdx = j
@@ -2597,7 +2597,7 @@ local function analyze(tokens, terminator)
                 --   "What are you talking about?"  -> "about" links to "What"
                 --   "Where did you come from?"     -> "from" links to "Where"
                 --   "Who are you talking to?"      -> "to" links to "Who"
-                -- We ONLY apply this when items[1] is a WH word — outside
+                -- We ONLY apply this when items[1] is a WH word. Outside
                 -- of a WH-question context, a stranded PREP is more likely
                 -- a parse failure we shouldn't paper over (e.g. "have to be"
                 -- where "be" isn't lex'd as VERB; consuming "to" silently
@@ -2627,7 +2627,7 @@ local function analyze(tokens, terminator)
                     item.role = "STRANDED_PREP"
                 end
                 -- Outside a WH question, the PREP stays role=UNKNOWN and
-                -- leaks — visible but harmless.
+                -- leaks, visible but harmless.
             end
         end
     end
@@ -2727,7 +2727,7 @@ local function analyze(tokens, terminator)
     --
     -- 8.10.2+: DET + ADJ* + NOUN pattern. When a DET is followed by one
     -- or more attributive adjectives before the noun ("the big dog",
-    -- "a small heavy bag"), the DET still attaches to the NOUN -- we
+    -- "a small heavy bag"), the DET still attaches to the NOUN. We
     -- skip over the intervening ADJ tokens.
     local function findNounAfterAdjs(startIdx)
         for j = startIdx, #items do
@@ -2768,7 +2768,7 @@ local function analyze(tokens, terminator)
             end
             d.consumed = true
         elseif d.role == "DET_PRED" and (n.role == "COPULAR_PRED_NOUN") then
-            -- "a doctor" in copular position -- no bir, just drop the det
+            -- "a doctor" in copular position, no bir, just drop the det
             if d.entry.tr and d.entry.tr ~= "" then
                 n.detText = d.entry.tr
             end
@@ -2796,7 +2796,7 @@ local function analyze(tokens, terminator)
                 -- 8.10.3+: possessed direct objects are inherently definite
                 -- in Turkish ("kitabımı okudum" with -ı accusative, not
                 -- "kitabım okudum"). Possession implies a specific instance.
-                -- This rule applies to direct objects only — possessed PP
+                -- This rule applies to direct objects only. Possessed PP
                 -- nouns take their PP case, not accusative.
                 if n.role == "OBJECT" then
                     n.definite = true
@@ -2930,7 +2930,7 @@ local function analyze(tokens, terminator)
     -- has no detected tense and no aux is present, default to past (handles
     -- bare verb forms like "We read a book"). Aorist negation overrides.
     -- Special: "did" / "didn't" auxiliary signals PAST tense for the main
-    -- verb -- without this, "Did you run?" parses as present progressive.
+    -- verb. Without this, "Did you run?" parses as present progressive.
     if predicate and predicate.role == "PREDICATE" then
         if sawDoAuxPast and sawNegation and predicate.tense == nil then
             -- "didn't VERB" -> past negative ("görmedim" = "I didn't see")
@@ -3119,7 +3119,7 @@ local function analyze(tokens, terminator)
     --
     -- The fix: when the first token is AUX/AUX_DO/AUX_DO_NEG and the
     -- input is a yes/no question, locate the predicate (LAST content word
-    -- in the sequence -- ADJ, VERB, or copular NOUN) and re-classify
+    -- in the sequence: ADJ, VERB, or copular NOUN) and re-classify
     -- everything BETWEEN the inverted AUX and the predicate as the
     -- subject NP. Then re-propagate subject person/number to the
     -- predicate's agreement slot.
@@ -3145,7 +3145,7 @@ local function analyze(tokens, terminator)
             -- content word (NOUN "ammo") as predicate, attaching the
             -- question particle to the object instead of the verb.
             -- 9.0+: skip items already tagged VERBAL_NOUN_OBJ by Pass 1.7
-            -- (gerund complement of a matrix verb -- "did you stop
+            -- (gerund complement of a matrix verb: "did you stop
             -- believing?" should pick "stop" as the predicate, not the
             -- -ing form).
             local predicateIdx
@@ -3293,7 +3293,7 @@ local function analyze(tokens, terminator)
                     altP.subjectPerson = subjectPerson
                     altP.subjectNumber = subjectNumber
                 else
-                    -- No alt predicate -- WH IS the copular predicate.
+                    -- No alt predicate. WH IS the copular predicate.
                     -- "Where is the cat?" -> "Kedi nerede?"
                     first.role = "COPULAR_PRED_ADJ"
                     first.subjectPerson = subjectPerson
@@ -3593,7 +3593,7 @@ local function transfer(analyzed)
             --     to mark accusative through the standard pipeline by
             --     setting definite=true on the transferred NOUN.
             --
-            -- 8.16.x: third flavor — DAT-taking verb. When item.datObj is
+            -- 8.16.x: third flavor (DAT-taking verb). When item.datObj is
             -- set (from verb subcat "dat_obj"), override the pre-baked ACC
             -- stem with the DAT form via PRONOUN_CASE_OVERRIDE. "help me"
             -- → "Bana yardım et" (was "Beni yardım et").
@@ -4072,7 +4072,7 @@ local function generate(transferred)
                 source  = item,
             })
         elseif item.kind == "PASSTHROUGH" then
-            -- 9.0+ Mosaic: slang passthrough — emit original English surface.
+            -- 9.0+ Mosaic: slang passthrough. Emit original English surface.
             table.insert(generated, {
                 kind   = "PASSTHROUGH",
                 text   = item.text,
@@ -4254,7 +4254,7 @@ local function surface(generated, terminator)
             end
         elseif g.kind == "PASSTHROUGH" then
             -- 9.0+ Mosaic: slang passthrough. Routes to adverbs cluster so
-            -- it appears immediately before the predicate -- "Koşuyorum lol"
+            -- it appears immediately before the predicate, as in "Koşuyorum lol"
             -- ("I'm running lol") reads naturally with the slang where you'd
             -- expect a discourse marker in chat.
             table.insert(adverbs, g)
@@ -4353,7 +4353,7 @@ local function surface(generated, terminator)
     end
 
     -- Question particle at the very end (before terminator). For bare mode,
-    -- harmony is resolved against the actually-emitted last word -- which
+    -- harmony is resolved against the actually-emitted last word, which
     -- might be the verb's full conjugation ("koştun" -> mu) or the existential
     -- particle ("var" -> mı). For copular-agr mode, the particle text was
     -- pre-computed during generate from the predicate stem + person/number.
@@ -4578,7 +4578,7 @@ function M.translate(text)
 
                 if isClean(rem) then
                     -- Compose: productive (object NP) first, phrasebook
-                    -- (verb) at the end -- Turkish SOV order.
+                    -- (verb) at the end, Turkish SOV order.
                     local pbInline = inlinePbTr(prefMatch.entry.tr or "")
                     local remOut = (rem.output or ""):gsub("[%.%?%!]+$", "")
                     local composed = remOut .. " " .. pbInline .. outTerm
@@ -4610,7 +4610,7 @@ function M.translate(text)
                         -- 9.0+ Mosaic: even when the remainder failed,
                         -- the phrasebook portion IS the dominant content
                         -- and yields a complete Turkish utterance ("im
-                        -- dying of thirst" -> "Ölüyorum" — phrasebook
+                        -- dying of thirst" -> "Ölüyorum", phrasebook
                         -- handles "im dying", "of thirst" lost). Mark
                         -- coverage=1 so Mosaic accepts the output rather
                         -- than passing through English. The partial flag
@@ -4712,7 +4712,7 @@ function M.translate(text)
     --
     -- 9.0+ Mosaic: also expose per-token coverage. uncoveredTokens is the
     -- list of original-surface forms (in source order) whose role is
-    -- UNKNOWN at the end of analysis -- i.e. tokens the engine had no
+    -- UNKNOWN at the end of analysis, i.e. tokens the engine had no
     -- handler for. Used by the clause-level mosaic wrapper to decide
     -- whether to emit Turkish or pass the clause through as English.
     local resolved = 0
@@ -4731,7 +4731,7 @@ function M.translate(text)
             -- 9.0+ Mosaic: pure-digit tokens (and digit-only sequences
             -- with separators like "1,000", "3.5", "10:30") are
             -- language-neutral. They pass through unchanged and should
-            -- not count as leaks — otherwise sentences like "I have 3
+            -- not count as leaks. Otherwise sentences like "I have 3
             -- of them" reach the threshold via the digit alone. The
             -- surface is preserved in output already by the catchall
             -- passthrough; this just stops uncovered-counting.
@@ -4909,7 +4909,7 @@ function M.detectLanguage(text)
         if Lexicon.lookupTurkishLazy(tok) then
             trHits = trHits + 1
         else
-            -- Try morphological analysis -- catches inflected forms
+            -- Try morphological analysis. Catches inflected forms
             if ReverseParser.analyzeToken(tok) then
                 trHits = trHits + 1
             end
@@ -4956,7 +4956,7 @@ function M.translateAuto(text)
         --
         -- Shape compatibility: Mosaic.translate returns
         -- { ok, output, clauses, ... }. Callers expect translate's shape
-        -- which has output/trace/errors. Mosaic's shape is a superset —
+        -- which has output/trace/errors. Mosaic's shape is a superset:
         -- it always has output and ok, so existing callers (TAZC_Server)
         -- continue to work.
         local Mosaic = require("TAZC_TranslateMosaic")

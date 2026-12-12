@@ -1,10 +1,10 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Language Module (Unstable)
+    Terror AustraliZ Chat: Language Module (Unstable)
     
     Per-speaker language assignment, per-receiver language transform.
     
-    The babble engine (TAZC_Babble) is pure pipeline -- it takes a message, a
+    The babble engine (TAZC_Babble) is pure pipeline. It takes a message, a
     palette, a bleed-through set, and a seed, and returns a transformed
     string. This module is the integration layer: it owns per-username
     language storage, picks palettes by name, builds the bleed-through set
@@ -15,7 +15,7 @@
       Language state (TAZC_Server + TAZC_LangCommands read; setLanguage is
       TAZC_LangCommands-only, called from its /lang dispatcher; grantNative/
       revokeNative are TAZC_LangCommands-only too, called from its
-      runGrantNative/runRevokeNative cores -- TAZC_Server reaches those
+      runGrantNative/runRevokeNative cores. TAZC_Server reaches those
       cores, never grantNative/revokeNative directly):
         TAZC_Lang.getLanguage(username) -> string
         TAZC_Lang.setLanguage(username, language) -> bool
@@ -23,12 +23,12 @@
         TAZC_Lang.getNativeLanguages(username) -> {string, ...}
         TAZC_Lang.grantNative(username, language) -> bool, bool (ok, alreadyHad)
         TAZC_Lang.revokeNative(username, language) -> bool, bool (ok, hadIt)
-        TAZC_Lang.resetUser(username) -> table (summary)  -- TAZC_LangCommands,
+        TAZC_Lang.resetUser(username) -> table (summary), used by TAZC_LangCommands
                                         and TAZC_Lang itself (handleFreshCharacter)
         TAZC_Lang.getOrphanedNatives(username) -> {string, ...} (sorted)
-        TAZC_Lang.pruneOrphanedNatives(username) -> {string, ...} (sorted, pruned)
-                                        -- TAZC_LangCommands-only, called from
-                                        -- its /lang prune handler
+        TAZC_Lang.pruneOrphanedNatives(username) -> {string, ...} (sorted, pruned);
+                                        TAZC_LangCommands-only, called from
+                                        its /lang prune handler
 
       Channel policy (TAZC_Server only):
         TAZC_Lang.shouldTransformChannel(channel) -> bool
@@ -43,13 +43,13 @@
         TAZC_Lang.speakerEcho(message, speakerUsername, timestamp) -> string|nil
 
       Wipe / lifecycle:
-        TAZC_Lang.registerWipeExtension(id, ext) -> bool  -- TAZC_Server + TAZC_AvatarServer
-        TAZC_Lang.handleFreshCharacter(player)             -- TAZC_Server only
+        TAZC_Lang.registerWipeExtension(id, ext) -> bool (TAZC_Server + TAZC_AvatarServer)
+        TAZC_Lang.handleFreshCharacter(player) (TAZC_Server only)
 
       Leading-underscore exposures (_describeLang, _sysMsg,
       _playerByUsername, _onlinePlayerRecords, _traceUsers, etc.) are
       internal contracts for TAZC_LangCommands, documented at each
-      definition -- not part of this surface.
+      definition, not part of this surface.
 
     V1 LIMITATIONS (intentionally deferred):
       - Anonymity not respected on bleed-through: TAZC_Anonymity is client-only,
@@ -57,7 +57,7 @@
         the roster will bleed through regardless. v1.1: move/duplicate
         TAZC_Anonymity to shared/server.
       - Dual-use exclamations (wait/stop/help/etc.) not bleed-through-eligible
-        in v1 -- context-aware bleed (only when standalone/punctuated) requires
+        in v1. Context-aware bleed (only when standalone/punctuated) requires
         per-token positional info. They babble. Safe failure direction.
       - Names bleed if they appear capitalized anywhere in the message; any
         lowercase occurrence in the same message also bleeds. Bounded false-
@@ -106,7 +106,7 @@ local dbg = TAZC_Core.debugger("LANG")
 -- ============================================================================
 -- CHANNEL POLICY
 -- Babble applies to IC speech channels only. Emote/do/mood/ooc/admin exempt.
--- Faction/safehouse currently exempt -- some servers use them as IC; revisit
+-- Faction/safehouse currently exempt. Some servers use them as IC; revisit
 -- on demand rather than enabling by default.
 -- ============================================================================
 
@@ -119,7 +119,7 @@ local BABBLE_CHANNELS = {
 
 function TAZC_Lang.shouldTransformChannel(channel)
     -- Master switch (v8.16.2): LanguagesEnabled=false runs the server
-    -- chat-features-only -- every IC channel renders clean, no barrier.
+    -- chat-features-only. Every IC channel renders clean, no barrier.
     -- Absent/legacy config reads as enabled.
     if TAZC_Config.Languages and TAZC_Config.Languages.enabled == false then
         return false
@@ -130,7 +130,7 @@ end
 -- B3 fix: the channel-set half of shouldTransformChannel, with NO master-
 -- switch gate. The hands gate (R-A7) and the client sight/modality gate are
 -- physical/perceptual facts about signing, not features of the babble/
--- translation engine -- LanguagesEnabled=false must not fail them open.
+-- translation engine. LanguagesEnabled=false must not fail them open.
 -- A message is either on a speech channel or it isn't, regardless of
 -- whether the barrier itself is currently switched on.
 function TAZC_Lang.isSpeechChannel(channel)
@@ -139,11 +139,11 @@ end
 
 -- True for a registered signed-modality language (ASL today). Lets
 -- TAZC_Server gate radio/hands/bubble-style on modality without reaching
--- into TAZC_LangRegistry itself -- same encapsulation as every other
+-- into TAZC_LangRegistry itself, same encapsulation as every other
 -- language-state read TAZC_Server does through this module.
 --
 -- M2 fix: ASLEnabled is a LIVE per-language toggle, same read pattern as
--- shouldTransformChannel's own LanguagesEnabled check -- TAZC_LangCommands'
+-- shouldTransformChannel's own LanguagesEnabled check. TAZC_LangCommands'
 -- pick-time gate (handleSetCommand) only stops a NEW selection; without a
 -- live read here, an already-speaking ASL player kept signing (hands gate,
 -- sight gate, "signs:" framing, gesture-prose render) for the rest of the
@@ -151,7 +151,7 @@ end
 -- BUGFIX: gates on the registry's modality metadata (getModality), not
 -- palette.modality directly. A palette table can become unavailable (failed
 -- load, future registration bug) while a character's persisted language is
--- still "asl" -- gating on the live palette object would silently flip a
+-- still "asl". Gating on the live palette object would silently flip a
 -- signed speaker to "not signed" and drop the radio-silence guarantee this
 -- function exists to enforce. Metadata survives the palette going away;
 -- see TAZC_LangRegistry.metadata.
@@ -165,7 +165,7 @@ function TAZC_Lang.isSignedLanguage(language)
 end
 
 -- M2: true when `language` is REGISTERED as a signed-modality palette but
--- isSignedLanguage() reports false for it anyway -- i.e. its live toggle
+-- isSignedLanguage() reports false for it anyway, i.e. its live toggle
 -- (ASLEnabled) has gone dormant mid-session. Distinguishes "not signed"
 -- from "signed, just switched off": a dormant signed speaker can't fall
 -- back to the ordinary spoken babble engine (their palette has no
@@ -184,7 +184,7 @@ end
 -- IC speech channels (where babble runs) PLUS OOC channels where players
 -- write in their native language. Mood/emote/do are excluded because they
 -- are stage directions and self-only contexts. Server messages, system
--- messages, and admin broadcasts are also excluded -- those go through
+-- messages, and admin broadcasts are also excluded. Those go through
 -- different code paths.
 --
 -- For Unstable: every player on this build is implicitly opted in to the
@@ -219,12 +219,12 @@ end
 -- 
 -- Per-user record:
 --   {
---     speaking = "<language>",     -- current /lang setting (the language they
---                                  -- are actively speaking right now; defaults
---                                  -- to nil/english if not set)
---     native   = { <lang> = true } -- the set of languages they natively know
---                                  -- (admin-granted). English is IMPLICIT -
---                                  -- never stored, always true.
+--     speaking = "<language>",     current /lang setting (the language they
+--                                  are actively speaking right now; defaults
+--                                  to nil/english if not set)
+--     native   = { <lang> = true } the set of languages they natively know
+--                                  (admin-granted). English is IMPLICIT,
+--                                  never stored, always true.
 --   }
 -- 
 -- Persisted via TAZC_Persist A/B slots (~/Zomboid/Lua/TAZC_Languages_a.json /
@@ -232,13 +232,13 @@ end
 -- on disk as a read-only migration fallback.
 -- 
 -- MIGRATION FROM v1 (v8.3 and earlier):
---   Old schema: { "languages": { "username": "french" } } -- a flat
+--   Old schema: { "languages": { "username": "french" } }. A flat
 --   username -> speaking-language map. Anyone could /lang anything; everyone
 --   was treated as fluent in whatever they had set. Under v8.4 that's the
 --   bug the data-model split closes: speaking and native are different.
 -- 
 --   The loader detects v1 by the absence of a "version" field. It migrates
---   each old entry to { speaking = <oldLang>, native = {} } -- preserving
+--   each old entry to { speaking = <oldLang>, native = {} }. Preserving
 --   the user's chosen speaking language but NOT granting them native status.
 --   They become learners of that language; the system will render their
 --   speech via the production pass (broken until they acquire vocabulary).
@@ -318,13 +318,13 @@ local function loadLanguagesFromDisk()
             migrated.users[username] = {
                 speaking = (lang ~= "english") and lang or nil,
                 native = {},  -- empty: migration preserves speaking choice but
-                              -- not native status -- admins must grant.
+                              -- not native status. Admins must grant.
             }
         end
         return migrated
     end
 
-    -- v2 or unknown -- ensure shape integrity.
+    -- v2 or unknown. Ensure shape integrity.
     if not parsed.users then parsed.users = {} end
     -- Convert the on-disk native list back to a set for in-memory use.
     for _, rec in pairs(parsed.users) do
@@ -361,7 +361,7 @@ Events.OnServerStarted.Add(initLangStorage)
 -- ============================================================================
 
 -- Returns the user's current SPEAKING language (the one their messages are
--- being produced in). Defaults to "english" -- the universal baseline.
+-- being produced in). Defaults to "english". The universal baseline.
 function TAZC_Lang.getLanguage(username)
     if not username then return "english" end
     local rec = TAZC_LangDB.users[username]
@@ -370,10 +370,10 @@ end
 
 -- Set the user's speaking language. Anyone can attempt any registered
 -- language (the production pass will render the result as broken for
--- non-natives -- see render path). Returns true on success.
+-- non-natives, see render path). Returns true on success.
 --
 -- E3 (/ll toggle, 2026-07-08): whenever the language ACTUALLY changes, the
--- language being left behind is remembered as "previous" -- the alt-tab
+-- language being left behind is remembered as "previous". The alt-tab
 -- /ll switches back to reads this. A redundant set (already speaking the
 -- language requested) does not disturb it: repeating "/lang french" while
 -- already French must not blow away a real previous language with a no-op.
@@ -407,7 +407,7 @@ function TAZC_Lang.getPreviousLanguage(username)
 end
 
 -- True iff `language` may currently be picked as a speaking language at
--- all -- the exact gate TAZC_LangCommands.handleSetCommand enforces before
+-- all. The exact gate TAZC_LangCommands.handleSetCommand enforces before
 -- calling TAZC_Lang.setLanguage: registered in TAZC_LangRegistry, and (ASL
 -- specifically) not live-disabled via the ASLEnabled sandbox toggle.
 -- Single-sourced so the one-shot "@<language>" prefix (E2 ergonomics) and
@@ -424,7 +424,7 @@ function TAZC_Lang.isSelectableLanguage(language)
 end
 
 -- Returns true if the user natively knows the given language. English is
--- ALWAYS native for everyone -- the universal baseline. Other languages
+-- ALWAYS native for everyone. The universal baseline. Other languages
 -- require an admin grant via grantNative().
 function TAZC_Lang.isNative(username, language)
     if not username or type(language) ~= "string" then return false end
@@ -449,7 +449,7 @@ function TAZC_Lang.getNativeLanguages(username)
     return list
 end
 
--- Grant native status on a language to a user. Admin operation -- gating
+-- Grant native status on a language to a user. Admin operation. Gating
 -- happens at the command layer. Returns (ok, alreadyGranted).
 function TAZC_Lang.grantNative(username, language)
     if not username or type(language) ~= "string" then return false, false end
@@ -467,7 +467,7 @@ function TAZC_Lang.grantNative(username, language)
 end
 
 -- Revoke native status. Admin operation. Returns (ok, hadIt). English
--- cannot be revoked -- it's the universal baseline.
+-- cannot be revoked, it's the universal baseline.
 function TAZC_Lang.revokeNative(username, language)
     if not username or type(language) ~= "string" then return false, false end
     language = language:lower()
@@ -486,7 +486,7 @@ function TAZC_Lang.revokeNative(username, language)
 end
 
 -- Wipe a user's language identity: speaking choice and ALL native grants,
--- in one save. Built for /lang reset (character death / re-roll) -- the
+-- in one save. Built for /lang reset (character death / re-roll). The
 -- acquisition wipe is TAZC_Acquisition.forgetUser's job; the command layer
 -- composes the two. Returns a summary of what was cleared:
 --   { speaking = <lang|nil>, natives = { <lang>, ... } (sorted) }
@@ -514,12 +514,12 @@ end
 -- ORPHANED NATIVES (2026-07-08)
 --
 -- A native-language grant is a durable key (TAZC_Languages_a/b.json) written
--- once and never revalidated -- if a palette is later renamed or removed
+-- once and never revalidated, if a palette is later renamed or removed
 -- from the registry, a character can keep carrying the old key forever.
 -- TAZC_LangRegistry.displayName already marks an orphaned key honestly
 -- wherever it's shown (never silently dropped, never crashed on); these
 -- two are the read/write pair for the deliberate admin cleanup act
--- (/lang prune) -- the surgical alternative to /lang reset's composite
+-- (/lang prune). The surgical alternative to /lang reset's composite
 -- wipe, which clears orphans too but only as a side effect of clearing
 -- EVERYTHING (speaking choice, every other native grant, all acquired
 -- vocabulary). Display never deletes on its own; only this, called from
@@ -527,7 +527,7 @@ end
 -- ============================================================================
 
 -- Sorted list of native-language keys the user holds that are no longer
--- registered (TAZC_LangRegistry.isKnownLanguage). Read-only -- names exactly
+-- registered (TAZC_LangRegistry.isKnownLanguage). Read-only. Names exactly
 -- what a prune would remove, for the preview.
 function TAZC_Lang.getOrphanedNatives(username)
     local orphans = {}
@@ -562,7 +562,7 @@ end
 -- Internal contract: the /lang list command handler needs to enumerate
 -- every username carrying language state directly (there's no per-user
 -- accessor for "all users"). TAZC_LangDB is reassigned wholesale on server
--- start (see initLangStorage above), so this has to be a function -- a
+-- start (see initLangStorage above), so this has to be a function. A
 -- captured table reference taken here would go stale after that
 -- reassignment.
 function TAZC_Lang._langDBUsers()
@@ -587,7 +587,7 @@ local EXCLAMATIONS_UNCONDITIONAL = {
 }
 
 -- One roster pass giving every online player's (player, username, forename,
--- surname) record via the same safe accessors -- the shape buildRoster,
+-- surname) record via the same safe accessors. The shape buildRoster,
 -- playerByUsername, resolveTargetByName, and handleListCommand each
 -- used to walk separately.
 -- Internal contract: TAZC_LangCommands' resolveTargetByName and
@@ -665,7 +665,7 @@ end
 -- SEED
 -- 
 -- Composed from speaker username + message bytes + timestamp. Username in
--- the mix gives per-speaker voice -- each speaker's rng walks a different
+-- the mix gives per-speaker voice. Each speaker's rng walks a different
 -- path through the palette, biasing toward their own signature combinations
 -- within the same language. Message bytes give per-utterance variation.
 -- Timestamp gives utterance uniqueness across rapid repeats.
@@ -750,7 +750,7 @@ local function getZipfRankMap(palette)
     local map = {}
     for i, form in ipairs(palette.zipf) do
         -- Conflated concepts can list the same form at two ranks; keep the
-        -- MINIMUM (first hit -- ipairs walks in rank order) so a common
+        -- MINIMUM (first hit. Ipairs walks in rank order) so a common
         -- survival word isn't demoted to its rare conflation-partner's band.
         local key = form:lower()
         if map[key] == nil then map[key] = i end
@@ -796,7 +796,7 @@ local function applyLexSubstitution(working, palette)
         local l2 = TAZC_Resolve.resolve(token, palette)
         if not l2 then return nil end  -- nil keeps the original match
         local l2Lower = l2:lower()
-        -- First occurrence wins on cap style -- preserves the speaker's
+        -- First occurrence wins on cap style. Preserves the speaker's
         -- original styling for the reinforcement bracket.
         if not lexSubs[l2Lower] then
             lexSubs[l2Lower] = {
@@ -830,17 +830,17 @@ end
 -- acquisition threshold for this receiver.
 -- 
 -- Returns:
---   resultString  -- the flat rendered string (byte-identical to v8.4 for the
+--   resultString. The flat rendered string (byte-identical to v8.4 for the
 --                   same inputs, so existing string-level assertions pass)
---   chunks        -- array of { text, color } describing the per-token render,
+--   chunks. Array of { text, color } describing the per-token render,
 --                   OR nil if no L2 substitution happened (in which case the
 --                   caller can leave msgData.chunks unset and the client takes
 --                   the flat-string path). Base segments use color = nil to
---                   signal "fall back to channel/tagColor" -- preserves the
+--                   signal "fall back to channel/tagColor". Preserves the
 --                   v8.4 channel-specific coloring (whisper grey, yell gold,
 --                   etc.) for the non-L2 portions. L2 substitutions use the
 --                   explicit TAZC_Core.Colors.SOFT_PURPLE. Alpha is left nil
---                   (= 1) at phase 1 -- phase 2 introduces sub-1 alpha for
+--                   (= 1) at phase 1. Phase 2 introduces sub-1 alpha for
 --                   the partial-comprehension state.
 -- Stable per-word seed for babble-resolve: keyed on the L2 form (NOT the
 -- utterance) so a learner sees the SAME word sharpen consistently across
@@ -901,7 +901,7 @@ local function applyL1Reinforcement(babbled, lexSubs, receiverUsername, sourceLa
     -- (where applicable) the surrounding base text via appendBase.
     local function appendPartial(token, alpha)
         -- Anticipation: the L2 form bleeds through, painted in honey-gold at
-        -- continuous low alpha. No bracket -- meaning hasn't landed yet.
+        -- continuous low alpha. No bracket, meaning hasn't landed yet.
         table.insert(chunks, { text = token, color = FRESH, alpha = alpha })
         hasL2 = true
     end
@@ -957,7 +957,7 @@ local function applyL1Reinforcement(babbled, lexSubs, receiverUsername, sourceLa
                 local exp = TAZC_Acquisition.getExposure(receiverUsername, sourceLang, sub.l2)
                 local ts = TAZC_Acquisition.tokenState(exp, sub.rank, familyCloseness)
                 -- Cache per-l2 along with the l1Styled form (so cap-style is
-                -- decided once per render -- matches v8.4 behaviour where the
+                -- decided once per render, matches v8.4 behaviour where the
                 -- first occurrence's capitalization wins for the bracket).
                 cached = {
                     state    = ts.state,
@@ -971,7 +971,7 @@ local function applyL1Reinforcement(babbled, lexSubs, receiverUsername, sourceLa
 
             if cached.state == "partial" then
                 -- babble-resolve: the form resolves from noise toward clean as
-                -- comprehension climbs (no gloss yet -- meaning hasn't landed).
+                -- comprehension climbs (no gloss yet, meaning hasn't landed).
                 appendPartial(TAZC_Babble.resolveWord(word, palette, cached.level, nil, wordSeed(lower)), cached.alpha)
                 handled = true
             elseif cached.state == "fresh" then
@@ -994,7 +994,7 @@ local function applyL1Reinforcement(babbled, lexSubs, receiverUsername, sourceLa
     end
 
     -- Assemble flat string from chunks. Partial state preserves the L2 form
-    -- in the flat string (matches v8.4 -- the babble already had the L2 form
+    -- in the flat string (matches v8.4. The babble already had the L2 form
     -- via dictionary-bleed). Fresh/familiar add the "L1 (L2)" bracket as
     -- before. Net: flat-string output is byte-identical to v8.4 across all
     -- states; only chunk colour and alpha differ.
@@ -1018,9 +1018,9 @@ end
 -- loops. Returns the rendered string and an optional language tag.
 -- 
 -- Returns:
---   (clean, nil)          English speaker -- universal baseline
---   (clean, "french")     Same-language listener -- comprehender + tag
---   (rendered, "french")  Different-language listener -- babbled with
+--   (clean, nil)          English speaker. Universal baseline
+--   (clean, "french")     Same-language listener. Comprehender + tag
+--   (rendered, "french")  Different-language listener. Babbled with
 --                         dictionary bleed + L1 reinforcement, tagged
 --                         so listener knows what they're hearing
 -- 
@@ -1037,13 +1037,13 @@ end
 -- For LEARNER speakers (not native in the language they're attempting): the
 -- speaker types English; we substitute only the L2 forms they've actually
 -- acquired. Everything else stays English. The result is a hybrid sentence
--- representing what they really said -- broken use of L2 vocabulary scattered
+-- representing what they really said. Broken use of L2 vocabulary scattered
 -- across English structure.
 -- 
 -- This is DIFFERENT from the native-speaker path: native speakers' English
 -- text is a CONVENTION (it represents fluent L2). For natives we run the
 -- babble engine on it for cross-language listeners. For learners, the
--- English is LITERAL -- they really used English words, mixed with L2
+-- English is LITERAL. They really used English words, mixed with L2
 -- vocabulary where they knew it. No babble.
 -- 
 -- The same exposure counts that drive comprehension also drive production:
@@ -1055,7 +1055,7 @@ end
 -- Same shape as TAZC_Babble.makeRng but inlined here so production-pass
 -- rolls don't depend on a babble module symbol that might not be loaded
 -- in some pure-pass test contexts. Two iterations for a workable
--- distribution; absolute statistical quality isn't required -- the roll
+-- distribution; absolute statistical quality isn't required. The roll
 -- only needs to be deterministic on the inputs and well-spread across
 -- (speaker, message, timestamp, word) tuples.
 local function productiveRoll(seed)
@@ -1097,13 +1097,13 @@ end
 -- speaker cannot yet produce (unlearned, or learned-but-blanked this roll)
 -- renders as the character reaching for it and trailing off, instead of
 -- silently falling back to clean English. The density self-scales with
--- acquisition -- heavy early (deep silent period), sparse once fluent -- so no
+-- acquisition (heavy early (deep silent period), sparse once fluent) so no
 -- threshold is needed. Single swappable glyph; confirm it in-client and adjust
 -- if the chat font balks at the unicode.
 local GROPING_MARKER = "\226\128\166-"
 
 -- R-A5: an ASL learner's fallback for a concept with no ASL gloss at all
--- (not "unacquired" -- genuinely not in the palette's lex) is fingerspelling,
+-- (not "unacquired". Genuinely not in the palette's lex) is fingerspelling,
 -- not silently speaking English. Dash-joined letters, case preserved --
 -- the real-world fallback signers actually use for words with no dedicated
 -- sign. See tokenizeSigned below for the receiver-side legibility gate.
@@ -1130,7 +1130,7 @@ local function applyProductionPass(message, palette, speakerUsername, sourceLang
 
     -- v8.16.1: hesitation filler on the first acquired-but-blanked word.
     -- A learner who knows a word but can't access it reaches for it in L2
-    -- ("şey …—") before trailing off — the listener hears the speaker
+    -- ("şey … (") before trailing off) the listener hears the speaker
     -- struggling in the target language, not seamlessly switching to English.
     -- Only the FIRST blank in a message gets a filler (you hesitate once,
     -- then just gap); the not-acquired path (below) gets no filler because
@@ -1141,11 +1141,11 @@ local function applyProductionPass(message, palette, speakerUsername, sourceLang
 
     return message:gsub("%w+", function(token)
         -- B2 fix: a sanitize/cultural sentinel (MCBLEED1, MCSAN1, ...) --
-        -- including one fused onto real text ("noMCBLEED1") -- must never
+        -- including one fused onto real text ("noMCBLEED1"). Must never
         -- go through any signed transform. Fingerspelling it below
         -- (n-o-M-C-B-L-E-E-D-1) would destroy the exact substring
         -- TAZC_Sanitize.restore looks for, so the *emote*/**mood**/((OOC))
-        -- region it was protecting never comes back -- it renders as
+        -- region it was protecting never comes back. It renders as
         -- mangled fingerspelling forever instead. Same "clean" check the
         -- render-side ladder already relies on for the identical reason
         -- (renderSignedBody, classify() == "clean"); applying it here too
@@ -1176,7 +1176,7 @@ local function applyProductionPass(message, palette, speakerUsername, sourceLang
             -- v8.9 Connection: dynamicContextBoost layers family + lexical-
             -- set bonuses on top of the record's stored contextBoost
             -- transiently for this roll. Same boosts that help acquisition
-            -- also help production -- knowing Spanish helps you SAY Italian
+            -- also help production. Knowing Spanish helps you SAY Italian
             -- words, not just understand them.
             local dynBoost = TAZC_Acquisition.dynamicContextBoost(
                 speakerUsername, sourceLang, l2Lower)
@@ -1190,11 +1190,11 @@ local function applyProductionPass(message, palette, speakerUsername, sourceLang
         end
 
         if not rolls[l2Lower] then
-            -- Roll failed: the learner blanked on this word -- they know it but
+            -- Roll failed: the learner blanked on this word. They know it but
             -- it won't come this time. Renders as visible groping (reach-and-
             -- trail), not the clean English word; the listener sees the
             -- struggle, no engine UI announcing it. v8.9: failed attempts are
-            -- recorded -- they contribute fractional credit (ATTEMPT_CREDIT *
+            -- recorded. They contribute fractional credit (ATTEMPT_CREDIT *
             -- producedAttempts) toward the productive curve via
             -- effectiveProduced. Real cognitive effort consolidates even when
             -- production blanks; only fully-successful productions reset the
@@ -1216,7 +1216,7 @@ local function applyProductionPass(message, palette, speakerUsername, sourceLang
 
         -- Roll succeeded: substitute, and increment produced once per
         -- message (subsequent occurrences of the same word share the
-        -- substitution but not the credit -- one utterance, one practice
+        -- substitution but not the credit. One utterance, one practice
         -- event for that word).
         if not recorded[l2Lower] then
             TAZC_Acquisition.recordProduction(speakerUsername, sourceLang, l2Lower)
@@ -1268,20 +1268,20 @@ end
 -- PER-RECEIVER RENDER (v8.4)
 -- 
 -- The render path now considers FOUR axes simultaneously:
---   - speaker's currentLang (what they /lang'd as)
---   - is speaker native in that language? (true -> fluent production)
---   - is listener native in that language? (true -> clean comprehension + tag)
---   - listener's acquisition state on that language (for non-natives)
+-- . Speaker's currentLang (what they /lang'd as)
+-- . Is speaker native in that language? (true -> fluent production)
+-- . Is listener native in that language? (true -> clean comprehension + tag)
+-- . Listener's acquisition state on that language (for non-natives)
 -- 
 -- Returns:
 --   (clean, nil)                       English speaker (universal baseline)
 --   (groundTruth, "french")             Listener is native of speakerLang
---                                       -- sees what was actually said
+-- . Sees what was actually said
 --   (babbled + reinforced, "french")    Native speaker, non-native listener
 --   (hybrid + reinforced, "french")     Learner speaker, non-native listener
 -- ============================================================================
 
--- v8.16.1 "Voices" -- server-side delivery helpers for the social layer.
+-- v8.16.1 "Voices". Server-side delivery helpers for the social layer.
 
 -- Declared here (rather than by the reset/forget/list handlers below that
 -- are its main callers) because the lapse-notice sink, just below, needs
@@ -1304,7 +1304,7 @@ end
 
 -- Internal contract: the /lang resetall command handler (runResetAll)
 -- needs the online player object for an exact-username target, to read
--- their forename for the preview/report lines -- the same lookup the
+-- their forename for the preview/report lines. The same lookup the
 -- teacher-cue and acquisition-moment senders below use.
 TAZC_Lang._playerByUsername = playerByUsername
 
@@ -1323,11 +1323,11 @@ end
 TAZC_Lang._displayNameForUsername = displayNameForUsername
 
 -- Teacher's feedback: when a teaching event lands (receiver-heard gate
--- passed), the TEACHER gets one quiet cue -- the small human payoff of being
+-- passed), the TEACHER gets one quiet cue. The small human payoff of being
 -- understood. The learner's side stays silent, exactly as the teaching
 -- philosophy demands; this completes the two-player scene without touching
 -- it. renderWithLangs runs once per receiver, so a lesson landing on several
--- listeners at once would cue several times -- dedup per (teacher, utterance
+-- listeners at once would cue several times. Dedup per (teacher, utterance
 -- timestamp) keeps it to one cue per utterance.
 -- v8.16.2: gated attempts cue too. Every teaching failure used to render
 -- byte-identical to plain speech, so a first-session teacher concluded
@@ -1378,7 +1378,7 @@ local function emitAcquisitionMoment(receiverUsername, sourceLang, newly, meta)
     })
 end
 
--- v8.16.1 -- exposure trace: rate-of-learning observability for testers.
+-- v8.16.1. Exposure trace: rate-of-learning observability for testers.
 -- Opt-in per user via /lex trace (self-serve under the test profile,
 -- admin-only on live). One compact line per utterance showing exactly
 -- what landed: applied weight (addressedness x saturation), running
@@ -1416,7 +1416,7 @@ TAZC_Acquisition.setExposureTraceSink(function(username, sourceLang, trace, addr
     })
 end)
 
--- v8.16.2 -- lapse notice: when decay takes the last of an acquired word
+-- v8.16.2. Lapse notice: when decay takes the last of an acquired word
 -- (count hits 0 and `acquired` flips off), TAZC_Acquisition routes one quiet
 -- in-world line here. Rate-limiting (one per player per language per hour)
 -- and pcall protection live on its side; an offline player is a silent
@@ -1434,7 +1434,7 @@ end)
 -- Protected-sentinel patterns for TAZC_Babble.classify() (catches a
 -- placeholder even fused to a word, e.g. "noMCBLEED1"): this module's own
 -- MCBLEED format, TAZC_Cultural's exposed prefix, and TAZC_Sanitize's DEFAULT
--- key template ("MCSAN%d", mirrored as a literal -- another unit owns that
+-- key template ("MCSAN%d", mirrored as a literal. Another unit owns that
 -- constant). Single-sourced so this list can't drift again; pinned by
 -- test_lang_fused_emote.py.
 local BLEED_SENTINEL = "MCBLEED"
@@ -1458,7 +1458,7 @@ end)
 -- mapping is wrong ("Bread is called eau"); only the latter deserves a cue.
 -- A line counts as wrong-mapping when a template matches AND the claimed L2
 -- really is a dictionary word whose gloss doesn't match. Anchoring on the
--- dictionary keeps ordinary speech ("she is called Marie") silent -- an
+-- dictionary keeps ordinary speech ("she is called Marie") silent. An
 -- unknown claimed word stays a silent detection miss.
 local function detectWrongMapping(message, palette)
     if type(message) ~= "string" or message == "" then return false end
@@ -1503,7 +1503,7 @@ end
 -- speaker-eligibility gate, and the production pass are all facts about the
 -- UTTERANCE. Before this cache the production pass re-ran per receiver, so
 -- its recordProduction/recordProductionAttempt side effects banked once per
--- listener -- speaking near ten people earned tenfold practice credit
+-- listener. Speaking near ten people earned tenfold practice credit
 -- against the once-per-utterance contract (TAZC_Acquisition, ROLL-PER-WORD
 -- SEMANTICS). Everything here is deterministic on (speaker, language,
 -- message, timestamp), so caching is lossless; the cache also hands
@@ -1515,7 +1515,7 @@ end
 -- speaker-gate (hasProduced) would see the just-mutated state, and any
 -- learner could teach a word on the same message they first produced it
 -- in. The gate is meant to require PRIOR production (history of use in
--- normal speech) -- not production in the teaching utterance itself.
+-- normal speech), not production in the teaching utterance itself.
 -- (Running both in here, once per utterance, also closes the old leak
 -- where receiver #1's production pass mutated the state receiver #2's
 -- gate then read.)
@@ -1555,9 +1555,9 @@ local function evalUtterance(palette, speakerLang, speakerIsNative,
 
     -- ---- TEACHING DETECTION (v8.7) ----
     -- Eligibility:
-    --   - Native: trivially passes (owns the dictionary).
-    --   - Learner: must have acquired AND produced the L2 token in PRIOR
-    --     speech. The produced check is what gates the chain -- you pass
+    -- . Native: trivially passes (owns the dictionary).
+    -- . Learner: must have acquired AND produced the L2 token in PRIOR
+    --     speech. The produced check is what gates the chain. You pass
     --     on a word you've used, not a word you've only just heard.
     -- Per-message limit and dictionary validation are enforced inside
     -- TAZC_Teaching.detect. The receiver-heard gate is applied per-receiver
@@ -1590,7 +1590,7 @@ local function evalUtterance(palette, speakerLang, speakerIsNative,
     -- Native speakers type English as a CONVENTION for fluent L2 (the babble
     -- engine generates the phonetic surface for non-natives).
     -- Learner speakers type English LITERALLY and the production pass
-    -- substitutes only the L2 forms they've acquired -- inside protected
+    -- substitutes only the L2 forms they've acquired. Inside protected
     -- RP/OOC regions the text stays exactly as typed.
     if speakerIsNative then
         state.groundTruth = message
@@ -1630,12 +1630,12 @@ local function applyTeachingToReceiver(receiverUsername, sourceLang, l2Lower,
             end
         end
         -- v8.16.1 "Voices": the teacher learns it landed. (Stays silent when
-        -- the listener already knew the word -- nothing changed for them.)
+        -- the listener already knew the word, nothing changed for them.)
         if taught then
             fireTeacherCue(speakerUsername, timestamp, "They seem to follow.", false)
         end
     else
-        -- v8.16.2: the lesson missed -- the word hasn't registered on this
+        -- v8.16.2: the lesson missed. The word hasn't registered on this
         -- listener even within the teaching line itself (overheard from too
         -- far away, or it never reached them). Quiet cue.
         fireTeacherCue(speakerUsername, timestamp, "They don't seem to follow.", true)
@@ -1645,8 +1645,8 @@ end
 -- ============================================================================
 -- ENGLISH-PATH TEACHING (v8.16.2)
 --
--- "Water is called eau in French" IS an English sentence -- the docs' own
--- example -- but the English early-return in renderWithLangs used to skip
+-- "Water is called eau in French" IS an English sentence. The docs' own
+-- example, but the English early-return in renderWithLangs used to skip
 -- detection entirely, so the natural bilingual teaching register was a
 -- silent no-op forever. Detection runs here against the palettes the
 -- speaker is NATIVE in (the speaker-gate passes trivially for natives,
@@ -1655,7 +1655,7 @@ end
 -- standard gated cue; learners teach by speaking the language itself.
 --
 -- Detection is receiver-independent, so it's evaluated once per utterance
--- and cached -- this sits on the DEFAULT path for most speakers.
+-- and cached. This sits on the DEFAULT path for most speakers.
 -- ============================================================================
 
 local englishTeachCache = {}
@@ -1718,7 +1718,7 @@ local function detectEnglishTeaching(speakerUsername, message, timestamp)
 end
 
 -- Per-receiver half of an English-path teach: mirror of the in-language
--- paths -- record the exposure (hearing the word inside the teaching line
+-- paths. Record the exposure (hearing the word inside the teaching line
 -- is hearing it), then run the receiver-heard gate.
 local function applyEnglishTeaching(speakerUsername, receiverUsername,
                                     message, timestamp, opts)
@@ -1738,7 +1738,7 @@ end
 -- ============================================================================
 -- SIGNED MODALITY (R-A1..R-A9)
 --
--- ASL has no phonetic surface, so it doesn't run TAZC_Babble at all -- this
+-- ASL has no phonetic surface, so it doesn't run TAZC_Babble at all. This
 -- whole section is the signed counterpart of the dict-bleed/babble/
 -- reinforcement machinery above, wired in as ONE branch at the render choke
 -- (see renderWithLangs below). The spoken pipeline above is untouched.
@@ -1748,7 +1748,7 @@ end
 -- colors, everything else (including a concept they haven't acquired YET)
 -- as a gesture-prose fragment; a total non-signer sees gesture-prose
 -- throughout. Unlike spoken babble, an unacquired dictionary word does NOT
--- bleed through as its literal gloss -- watching a sign you don't know
+-- bleed through as its literal gloss. Watching a sign you don't know
 -- looks like a gesture, not a legible written word, so there's no
 -- "partial" phonetic-resolve state here; it's binary per word.
 -- ============================================================================
@@ -1757,7 +1757,7 @@ end
 -- single letters joined by single dashes, e.g. "g-a-t-e". Each spelled
 -- letter must stand alone (checked on both sides) so a genuine hyphenated
 -- English word ("e-mail") never misparses as fingerspelling. Kahlua-safe:
--- no frontier patterns, no goto -- plain %a/%- matching only.
+-- no frontier patterns, no goto. Plain %a/%- matching only.
 -- Returns the run's end position, or nil if there's no run starting at i.
 local function fingerspellRunEndAt(text, i)
     if not text:sub(i, i):match("%a") then return nil end
@@ -1777,7 +1777,7 @@ local function fingerspellRunEndAt(text, i)
 end
 
 -- Tokenizes signed working text into word / fingerspell / other runs.
--- Standalone, not TAZC_Babble.tokenize -- that has no fingerspell concept and
+-- Standalone, not TAZC_Babble.tokenize, that has no fingerspell concept and
 -- would shred a dash-joined run letter by letter.
 local function tokenizeSigned(text)
     local tokens = {}
@@ -1789,7 +1789,7 @@ local function tokenizeSigned(text)
             i = fsEnd + 1
         else
             -- %w (letters+digits), matching TAZC_Babble.tokenize's own word-char
-            -- contract -- NOT %a: a sanitize sentinel (MCBLEED1) or a fused
+            -- contract, NOT %a: a sanitize sentinel (MCBLEED1) or a fused
             -- placeholder (noMCBLEED1) must stay ONE token for classify()'s
             -- "mcbleed%d+" pattern to find it; splitting off the trailing
             -- digit would strand it unrecognized and gesture-prose the rest.
@@ -1813,7 +1813,7 @@ TAZC_Lang._tokenizeSigned = tokenizeSigned
 -- Deterministic gesture-prose fragment for one source word. Reuses the
 -- module's existing productiveRoll/wordSeed primitives (same shape as
 -- TAZC_Babble's own picker, inlined here per that function's own precedent)
--- rather than a new RNG -- stable per receiver, seeded on the utterance.
+-- rather than a new RNG. Stable per receiver, seeded on the utterance.
 local function pickGesture(word, palette, uttSeed)
     local pool = palette.gestures
     if not pool or #pool == 0 then return word end
@@ -1840,10 +1840,10 @@ end
 -- The signed comprehension ladder, applied per receiver. `working` is
 -- already the speaker's actual production (clean English for a native,
 -- production-pass output with acquired glosses/GROPING_MARKER/fingerspell
--- for a learner -- see evalUtterance, shared with the spoken path).
+-- for a learner, see evalUtterance, shared with the spoken path).
 -- lexSubs (l2Lower -> {l1, l2, rank}) marks which tokens are concepts this
 -- render can consider for the acquired-gloss bracket.
--- Returns (flatString, chunks|nil) -- same contract as applyL1Reinforcement.
+-- Returns (flatString, chunks|nil), same contract as applyL1Reinforcement.
 local function renderSignedBody(working, lexSubs, receiverUsername, sourceLang, palette,
                                 bleedThrough, uttSeed, receiverKnowsAny)
     if not working or working == "" then return working, nil end
@@ -1957,7 +1957,7 @@ local function renderSignedWithLangs(palette, speakerLang, speakerIsNative, rece
     -- ---- What's already a resolved gloss in this text? ----
     -- Native speaker: full dict-sub, mirrors the spoken native path.
     -- Learner speaker: the production pass already substituted what they've
-    -- acquired (evalUtterance, shared with the spoken path) -- just
+    -- acquired (evalUtterance, shared with the spoken path), just
     -- identify what's there, mirroring the spoken learner path.
     local working, lexSubs
     if speakerIsNative then
@@ -2019,7 +2019,7 @@ local function renderWithLangs(speakerLang, speakerIsNative, receiverIsNative,
                                speakerUsername, receiverUsername, message, timestamp, opts)
     local preview = opts and opts.preview == true
     -- English baseline: no transform, no tag. v8.16.2: teaching still
-    -- happens here -- "Water is called eau in French" IS an English
+    -- happens here. "Water is called eau in French" IS an English
     -- sentence, so the early return used to make the docs' own teaching
     -- example a silent no-op forever. See detectEnglishTeaching above.
     if speakerLang == "english" then
@@ -2079,7 +2079,7 @@ local function renderWithLangs(speakerLang, speakerIsNative, receiverIsNative,
 
     -- ---- COMPREHENSION: listener-side render ----
     -- Native listener of speakerLang: sees the ground truth as-is, with
-    -- cultural regions substituted to the L2 idiom (clean render -- natives
+    -- cultural regions substituted to the L2 idiom (clean render. Natives
     -- don't need help). Always understands everything regardless of whether
     -- speaker is native or learner.
     if receiverIsNative then
@@ -2134,11 +2134,11 @@ local function renderWithLangs(speakerLang, speakerIsNative, receiverIsNative,
 
         -- v8.16.2: an l2Only lesson spoken in-language ("this is called
         -- eau") carries no L1 for the dict pass to substitute, so the
-        -- event's L2 never lands in lexSubs -- the grant, the teacher cue
+        -- event's L2 never lands in lexSubs. The grant, the teacher cue
         -- and the bleed-through all silently missed. Seed the canonical
         -- entry from the event (same shape as applyLexSubstitution's) so
         -- the typed L2 survives babble, records exposure, and the teaching
-        -- gate below can fire -- mirroring applyEnglishTeaching, which
+        -- gate below can fire, mirroring applyEnglishTeaching, which
         -- grants straight off the event.
         if teachingEvent and not lexSubs[teachingEvent.l2Lower] then
             local rankMap = getZipfRankMap(palette)
@@ -2170,7 +2170,7 @@ local function renderWithLangs(speakerLang, speakerIsNative, receiverIsNative,
             for _, sub in pairs(lexSubs) do
                 table.insert(tokenEntries, { token = sub.l2, rank = sub.rank })
             end
-            -- v8.16.2: exposure batch FIRST, teaching gate second -- the
+            -- v8.16.2: exposure batch FIRST, teaching gate second. The
             -- teaching utterance's own exposure now counts toward the
             -- receiver-heard gate, so introducing and teaching a brand-new
             -- word in one line works. No double-credit: recordTeaching
@@ -2212,7 +2212,7 @@ local function renderWithLangs(speakerLang, speakerIsNative, receiverIsNative,
 
     -- ---- LEARNER-SPEAKER -> NON-NATIVE LISTENER PATH ----
     -- Ground truth is hybrid English/L2 (the production pass already ran).
-    -- No babble -- the speaker did not produce phonetic L2 for unknown words;
+    -- No babble. The speaker did not produce phonetic L2 for unknown words;
     -- they used English. We just need to apply the listener's acquisition
     -- layer to whichever L2 tokens are present.
     -- 
@@ -2230,7 +2230,7 @@ local function renderWithLangs(speakerLang, speakerIsNative, receiverIsNative,
         for _, sub in pairs(lexSubs) do
             table.insert(tokenEntries, { token = sub.l2, rank = sub.rank })
         end
-        -- v8.16.2: batch first, teaching gate second -- same semantics as
+        -- v8.16.2: batch first, teaching gate second, same semantics as
         -- the native path (see the comment there).
         local newly = nil
         if not preview then
@@ -2251,7 +2251,7 @@ local function renderWithLangs(speakerLang, speakerIsNative, receiverIsNative,
         working, renderChunks = applyL1Reinforcement(working, lexSubs, receiverUsername, speakerLang, palette)
     end
 
-    -- v8.6: cultural restore (no-op for learner speakers -- culturalBlocks empty).
+    -- v8.6: cultural restore (no-op for learner speakers. CulturalBlocks empty).
     working, renderChunks = applyCulturalRestore(working, renderChunks)
 
     working = TAZC_Sanitize.restore(working, protectedBlocks, protectedOrder)
@@ -2262,18 +2262,18 @@ local function renderWithLangs(speakerLang, speakerIsNative, receiverIsNative,
 end
 
 -- ============================================================================
--- CODE-SWITCHING -- deliberate bracketed language mixing
+-- CODE-SWITCHING. Deliberate bracketed language mixing
 -- ============================================================================
 -- A speaker types English; the system produces their spoken language. A
 -- code-switch bracket marks an English segment to be produced in a DIFFERENT
 -- (inner) language than the outer one:
---   [french: water]  -> "water" produced in French -- the receiver sees eau,
+--   [french: water]  -> "water" produced in French. The receiver sees eau,
 --                       a "water (eau)" scaffold, or babble, by their grasp
 --                       of French. The inner language MUST be named: English
 --                       content can't identify one (every palette has "water").
 -- The parser splits a message into ordered pieces; renderForReceiver (below)
--- renders each piece under its own language -- outer text in the speaker's,
--- each switch in its inner language -- and reassembles. A bracket that doesn't
+-- renders each piece under its own language. Outer text in the speaker's,
+-- each switch in its inner language, and reassembles. A bracket that doesn't
 -- name a known language, or has empty content, renders literally, so ordinary
 -- brackets in chat are never mangled.
 
@@ -2324,7 +2324,7 @@ end
 -- and leaked the speaker's plaintext to non-comprehenders. Receivers who
 -- would have seen the clean text anyway (English speaker, native listener,
 -- the speaker themselves) keep the plaintext fallback; everyone else gets a
--- plain babble of the message -- no dictionary bleed, no reinforcement, but
+-- plain babble of the message, no dictionary bleed, no reinforcement, but
 -- the barrier holds. The babble itself is guarded too: if even that throws,
 -- the receiver sees "..." rather than an error (or the plaintext).
 local function failClosedRender(speakerLang, receiverIsNative, speakerUsername,
@@ -2353,7 +2353,7 @@ function TAZC_Lang.renderForReceiver(speakerUsername, receiverUsername, message,
 
     -- E2 ergonomics (one-shot "@<language>" prefix): opts.overrideLang, when
     -- present, stands in for the speaker's PERSISTED language for this one
-    -- render only -- nothing downstream reads TAZC_Lang.getLanguage again, so
+    -- render only, nothing downstream reads TAZC_Lang.getLanguage again, so
     -- setting the local here is the entire seam (native/learner status,
     -- teaching eligibility, code-switch outer language, and the utterance
     -- cache key all fall out of this one value).
@@ -2377,7 +2377,7 @@ function TAZC_Lang.renderForReceiver(speakerUsername, receiverUsername, message,
             speakerUsername, receiverUsername, message, timestamp, opts)
         if not ok then
             -- Always-on warning (same rule as TAZC_Persist): a render fault
-            -- means the barrier is limping for live traffic -- surface it
+            -- means the barrier is limping for live traffic. Surface it
             -- even with DEBUG off, then fail closed.
             print("[TAZC][LANG] WARNING: renderWithLangs failed: "
                 .. tostring(rendered))
@@ -2390,7 +2390,7 @@ function TAZC_Lang.renderForReceiver(speakerUsername, receiverUsername, message,
     -- Code-switched message: render each piece under its own language and
     -- reassemble. Outer text renders in the speaker's language at their actual
     -- competence; a switch segment renders in its inner language as a
-    -- DELIBERATE, competent production (speakerIsNative forced true -- we never
+    -- DELIBERATE, competent production (speakerIsNative forced true. We never
     -- deny the player the word they chose), with the RECEIVER's comprehension
     -- of that inner language governing what they perceive. Each piece flows
     -- through the real pipeline, so a switched word is rendered AND recorded
@@ -2433,12 +2433,12 @@ end
 -- SPEAKER ECHO (v8.16.2)
 --
 -- What the speaker hears of their OWN utterance. For learner speakers the
--- production pass decides what actually came out of their mouth -- groping
--- gaps, hesitation fillers, the L2 they managed -- and before this the
+-- production pass decides what actually came out of their mouth. Groping
+-- gaps, hesitation fillers, the L2 they managed, and before this the
 -- speaker was the only person in earshot who DIDN'T see it (their echo was
 -- the clean typed text, so fluency growth was invisible to the one player
 -- it models). Returns the same once-per-utterance ground truth the
--- receivers' renders consume (shared evalUtterance cache -- production
+-- receivers' renders consume (shared evalUtterance cache. Production
 -- credit stays once per utterance no matter who asks first), or nil when
 -- there is nothing to echo: English or native speakers, unknown palettes,
 -- code-switched lines (those render per piece, so no single ground truth
@@ -2473,19 +2473,19 @@ end
 -- OBSERVER BABBLE (2026-07-13)
 --
 -- What a listener who does NOT speak the language perceives of a whole
--- utterance -- FULL babble, wholesale, regardless of the speaker's fluency.
+-- utterance. FULL babble, wholesale, regardless of the speaker's fluency.
 -- This is the Discord radio relay's boundary guarantee (Emily's ruling: "if
 -- it arrives to Discord it should not be English"): a Discord reader can
 -- never be assumed to speak the language, and the relay is the last stage
 -- before it. Unlike renderForReceiver, this deliberately does NOT go through
--- the learner-production model (evalUtterance groundTruth) -- a struggling
+-- the learner-production model (evalUtterance groundTruth). A struggling
 -- learner's English fallback words would otherwise pass through as clear
 -- English. It babbles the RAW typed message so every spoken word becomes the
 -- palette's phonetics; only TAZC_Sanitize-protected *emote*/**mood**/((OOC))
 -- content survives, since that is action/aside, not speech.
 --
 -- Pure and side-effect free (no evalUtterance, no acquisition/production/
--- teaching writes) -- safe to call once per transmission purely for display.
+-- teaching writes). Safe to call once per transmission purely for display.
 -- Returns nil (caller keeps its clean/canonical text) for English, an
 -- unknown palette, or a signed language (signing never reaches radio anyway;
 -- guarded here for any other caller). bleedThrough is empty so nothing bleeds
@@ -2503,7 +2503,7 @@ function TAZC_Lang.observerBabble(message, speakerUsername, timestamp, overrideL
     if palette.modality == "signed" then return nil end
 
     -- Space-pad the sentinel key. A spoken word fused directly to a marker
-    -- with no space -- "attack*grins*" or "*grins*attack" -- would otherwise
+    -- with no space ("attack*grins*" or "*grins*attack") would otherwise
     -- protect() into a SINGLE token carrying the sentinel ("attackMCBLEED1"),
     -- which TAZC_Babble.classify passes through clean, leaking the English word.
     -- The unpadded pipeline accepts that (a word fused to an emote is rare in
@@ -2511,7 +2511,7 @@ function TAZC_Lang.observerBabble(message, speakerUsername, timestamp, overrideL
     -- breaks the guarantee. The padding forces the word to tokenize SEPARATELY
     -- from the sentinel so it babbles; the pad spaces are part of the minted
     -- key and are consumed on restore, so the original word/marker spacing is
-    -- preserved (a nested marker gains one cosmetic space -- vanishingly rare
+    -- preserved (a nested marker gains one cosmetic space. Vanishingly rare
     -- and relay-only). keyTemplate must be Lua-pattern-safe (TAZC_Sanitize);
     -- spaces are.
     local protectedText, protectedBlocks, protectedOrder = TAZC_Sanitize.protect(
@@ -2537,35 +2537,35 @@ TAZC_Lang._sysMsg = sysMsg
 
 -- Foreign-store wipe extensions. Not all of Terror AustraliZ Chat's per-player data
 -- lives in files this module can reach: the bio tagline store is TAZC_Server's
--- (which requires this module -- requiring back would be circular) and the
+-- (which requires this module. Requiring back would be circular) and the
 -- portrait store is TAZC_AvatarServer's (another stream's file). So the
--- dependency points the other way -- at load, any module holding per-player
+-- dependency points the other way. At load, any module holding per-player
 -- state registers a wipe extension here (the same inversion as
 -- TAZC_Acquisition.setExposureTraceSink):
 --
 --   TAZC_Lang.registerWipeExtension("bio", {
 --       label     = "Bio",
 --       inventory = function(username)
---           -- short description of what's held ('"their tagline"'),
---           -- or nil when the store holds nothing for this username
+-- . Short description of what's held ('"their tagline"'),
+-- , or nil when the store holds nothing for this username
 --       end,
 --       clear     = function(username)
---           -- wipe it; the store persists itself and broadcasts whatever
---           -- its clients need to drop caches. Return true if anything
---           -- was actually removed.
+-- . Wipe it; the store persists itself and broadcasts whatever
+-- , its clients need to drop caches. Return true if anything
+-- . Was actually removed.
 --       end,
 --   })
 --
 -- Registration is idempotent by id (a re-registration replaces itself).
 -- The preview lists every KNOWN store: registered ones by their real
--- contents, unregistered ones as honestly out of reach -- resetall never
+-- contents, unregistered ones as honestly out of reach. Resetall never
 -- pretends to wipe what it can't touch. Five stores are wired today, four
 -- of them registered by TAZC_Server.lua itself:
 --   "bio"         -> TAZC_BioDB.taglines (TAZC_Server.lua); clear saves
 --                    and broadcasts a BioUpdate with tagline="" so online
 --                    caches empty out
 --   "description" -> TAZC_Desc.db.descriptions (TAZC_Server.lua)
---   "notes"       -> TAZC_Notes.db.notes, both directions -- what this
+--   "notes"       -> TAZC_Notes.db.notes, both directions. What this
 --                    username wrote AND what's written about them
 --                    (TAZC_Server.lua)
 --   "hue"         -> TAZC_HueDB.hues (TAZC_Server.lua); the next stamp
@@ -2660,7 +2660,7 @@ local function wipeInventoryLines(inv)
                 ext.label, inv.exts[known.id] or "nothing held")
         else
             lines[#lines + 1] = string.format(
-                "[%s] out of this command's reach for now -- left as it is",
+                "[%s] out of this command's reach for now, left as it is",
                 known.label)
         end
     end
@@ -2695,8 +2695,8 @@ TAZC_Lang._wipeExtensions = wipeExtensions
 -- language state and hands the player here; what happens next is the
 -- server's call (TAZC_Config.Languages.deathReset):
 --
---   "auto"   -> the old life's languages are wiped outright -- the same
---               composite wipe /lang reset performs -- with one quiet line
+--   "auto"   -> the old life's languages are wiped outright. The same
+--               composite wipe /lang reset performs, with one quiet line
 --               to the player.
 --   "notify" -> (default) the player is told what carried over, with the
 --               exact /forget lines to paste; online admins get the
@@ -2740,9 +2740,9 @@ function TAZC_Lang.handleFreshCharacter(player)
             return
         end
 
-        -- "notify" (the default; unrecognized values land here too -- the
+        -- "notify" (the default; unrecognized values land here too. The
         -- safe direction is telling people, not wiping them).
-        sysMsg(player, "The words of your old life linger -- this new self still carries them.",
+        sysMsg(player, "The words of your old life linger. This new self still carries them.",
             {140, 200, 220})
         if #natives > 0 then
             local names = {}
@@ -2754,7 +2754,7 @@ function TAZC_Lang.handleFreshCharacter(player)
                 " (/lang english to change).")
         end
         for _, entry in ipairs(acq) do
-            sysMsg(player, string.format("  %s -- %d word(s) picked up. To let it go: /forget %s",
+            sysMsg(player, string.format("  %s: %d word(s) picked up. To let it go: /forget %s",
                 describeLang(entry.lang), entry.tokens, entry.lang))
         end
 

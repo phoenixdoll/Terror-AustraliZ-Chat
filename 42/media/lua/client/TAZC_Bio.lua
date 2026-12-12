@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Player Identity (Client): nameplates, bio, and notes
+    Terror AustraliZ Chat: Player Identity (Client), nameplates, bio, and notes
 
     Owns everything client-side about a player's identity beyond the chat
     line itself:
@@ -11,14 +11,14 @@
         request/save round trip to the server's Bio*/Desc* commands, and
         the BioData/DescData/BioSyncAll sync handlers that populate it.
       - Personal notes: your own private remarks about another player
-        (Note* commands) -- nobody else ever sees them.
+        (Note* commands), nobody else ever sees them.
       - The right-click "Character Sheet" context-menu entry that opens
         TAZC_CharacterSheet, and the fresh-character wipe that keeps a
         re-rolled character from wearing a dead one's bio.
       - Shared helpers other client modules require this file for:
         _getCharacterName (cached, sanitized name-building),
         _findClickedPlayer (context-menu click resolution), and
-        _screenPosition (world-to-screen projection) -- each carries its
+        _screenPosition (world-to-screen projection), each carries its
         own Internal-contract comment at its definition.
 
     REQUIRES SERVER CONFIG:
@@ -51,7 +51,7 @@ local NAMEPLATE_CONFIG = {
     taglineColor = {0.85, 0.85, 1.0, 1.0},      -- Brighter blue, full opacity
     shadowColor = {0, 0, 0, 0.7},               -- Darker shadow for contrast
     
-    -- Positioning - below action bar, bubbles render above
+    -- Positioning, below action bar, bubbles render above
     offsetY = 110,
     yAdjust = TAZC_Core.Display.BUBBLE_Y_ADJUST,
     lineSpacing = 2,                             -- Pixels between name and tagline
@@ -60,12 +60,12 @@ local NAMEPLATE_CONFIG = {
     maxTaglineLength = 80,
     
     -- Visibility
-    maxDistance = 15,                            -- Tiles - don't render nameplates beyond this
+    maxDistance = 15,                            -- Tiles; don't render nameplates beyond this
     fadeStartDistance = 12,                      -- Start fading at this distance
 
     -- Hover-only mode (NameplateHoverOnly sandbox option). Box is centered
     -- on the character's own screen anchor (feet), not the floating name
-    -- text above the head -- PZ doesn't expose a precise on-screen sprite
+    -- text above the head; PZ doesn't expose a precise on-screen sprite
     -- rect via Lua, so this is an approximate standing-character hitbox,
     -- sized a bit generous so it's easy to land the cursor on.
     hoverHalfWidth = 20,
@@ -107,7 +107,7 @@ local noteCache = {}
 local nameCache = {}
 
 -- Real-rename cap (own character's forename+surname text, split on the
--- first space -- see saveName). Shorter than the tagline cap: this replaces
+-- first space; see saveName). Shorter than the tagline cap: this replaces
 -- an actual character name, not a descriptive line.
 local MAX_NAME_LENGTH = 30
 
@@ -176,7 +176,7 @@ local function getCharacterName(player, username)
 
     -- Re-read both raw fields before accepting the cache and bind the
     -- entry to {player, descriptor, forename, surname} identity, not just
-    -- the username -- a username is an ACCOUNT identity, not a character
+    -- the username. A username is an ACCOUNT identity, not a character
     -- identity: reusing a username after death (permadeath, a new
     -- character on the same account) must never return the previous
     -- character's real name. Also catches an engine-side descriptor
@@ -228,7 +228,7 @@ local function getCharacterName(player, username)
 end
 
 -- Internal contract: getCharacterName is the one cached, sanitizeString-
--- cleaned name builder in the mod -- TAZC_Client (vanilla-shout conversion),
+-- cleaned name builder in the mod; TAZC_Client (vanilla-shout conversion),
 -- TAZC_Bubble (pure-emote fallback), TAZC_CharacterSheet (sheet title), and
 -- TAZC_LangAdmin (context-menu target label) all call this instead of
 -- re-reading the descriptor themselves, so a single fix to sanitization or
@@ -250,7 +250,7 @@ TAZC_Bio._getCharacterName = getCharacterName
     Internal contract: also called by TAZC_Bubble and TAZC_Typing (through
     TAZC_Bio._screenPosition) instead of each keeping its own copy of this
     math. Homed here rather than in TAZC_Bubble (the fuller original) because
-    TAZC_Bubble requires TAZC_Bio for _getCharacterName -- the reverse
+    TAZC_Bubble requires TAZC_Bio for _getCharacterName; the reverse
     dependency would cycle.
 
     @param target   Object with getX/getY/getZ, OR a table {x=, y=, z=}
@@ -271,7 +271,7 @@ local function screenPosition(target, width, height, offsetY, yAdjust)
     if not IsoUtils then return nil, nil end
 
     -- Get world coordinates (a plain {x=,y=,z=} table, or an object with
-    -- getX/getY/getZ -- TAZC_Bubble's radio bubbles pass ground positions)
+    -- getX/getY/getZ; TAZC_Bubble's radio bubbles pass ground positions)
     local wx, wy, wz
     if type(target) == "table" and target.x then
         wx, wy, wz = target.x, target.y, target.z or 0
@@ -319,7 +319,7 @@ end
 --[[
     Is the mouse currently over `target`'s own screen position (its ground
     anchor, not a floating label above it)? Shared by the player nameplate
-    (NameplateHoverOnly) and TAZC_DogNameplate (DogNameplateHoverOnly) --
+    (NameplateHoverOnly) and TAZC_DogNameplate (DogNameplateHoverOnly);
     both want "hovering the character", not "hovering wherever their name
     text happens to float".
 
@@ -352,7 +352,7 @@ end
 
 -- =============================================================================
 -- MOUSE PASSTHROUGH
--- Nameplates must not intercept clicks - players need to interact with the world
+-- Nameplates must not intercept clicks; players need to interact with the world
 -- =============================================================================
 function TAZC_NameplatePanel:onMouseDown(x, y)
     return false  -- Pass through to world
@@ -510,7 +510,7 @@ function TAZC_NameplatePanel:prerender()
     -- Hide tagline when anonymous
     self.tagline = isAnonymous and "" or self.realTagline
     
-    -- Update position - if we can't get a screen position, player is likely hidden
+    -- Update position; if we can't get a screen position, player is likely hidden
     local x, y = screenPosition(self.player, self.width, self.height,
         NAMEPLATE_CONFIG.offsetY, NAMEPLATE_CONFIG.yAdjust)
     if x and y then
@@ -638,7 +638,7 @@ function TAZC_NameplatePanel:new(player, characterName, tagline)
     
     o.nameHeight = nameHeight
     o.taglineHeight = taglineHeight
-    -- Starts unverified/invisible, not visible -- prerender() recomputes
+    -- Starts unverified/invisible, not visible. prerender() recomputes
     -- this every call from real distance/LOS/anonymity checks, but a
     -- render() that sneaks in before this panel's first prerender pass
     -- used to draw one frame at full brightness on creation ("assume
@@ -792,7 +792,7 @@ local function updateNameplates()
                     if isStaff then
                         -- Skip the IsVisibleToPlayer check for staff (unreliable for
                         -- them per the note above); this doesn't bypass real
-                        -- invisibility, though -- TAZC_NameplatePanel:prerender()
+                        -- invisibility, though; TAZC_NameplatePanel:prerender()
                         -- independently calls player:isInvisible() every frame and
                         -- zeroes alpha when true, so a truly ghosted/invisible
                         -- staff member's plate still hides regardless of this flag.
@@ -902,16 +902,16 @@ end
 -- Unlike tagline/description/notes, this isn't TAZC-invented data with its
 -- own store: forename/surname are real vanilla descriptor fields, already
 -- saved by the engine the same as at character creation. /name just lets a
--- player redo their own character's forename/surname later -- own character
+-- player redo their own character's forename/surname later, own character
 -- only, the same trust boundary vanilla's own character customization uses
 -- (a client can only ever touch its own live descriptor). Because every
 -- existing reader of the name (server chat, /tell matching, this file's own
 -- nameplate) already re-reads the descriptor fresh or on cache-miss, a real
--- rename needs no new "is there an override" branch anywhere else -- the
+-- rename needs no new "is there an override" branch anywhere else; the
 -- one wrinkle is this file's OWN nameCache, handled by NameUpdate below.
 --
 -- setForename/setSurname + sendPlayerStatsChange is vanilla's own live-rename
--- path -- ISPlayerStatsUI:onChangeName (media/lua/client/ISUI/PlayerStats/
+-- path; ISPlayerStatsUI:onChangeName (media/lua/client/ISUI/PlayerStats/
 -- ISPlayerStatsUI.lua) does exactly this for the character panel's rename
 -- field, confirmed against the installed game's own Lua rather than assumed.
 -- ============================================================================
@@ -927,7 +927,7 @@ function TAZC_Bio.saveName(text)
 
     if text == "" then
         safeExec(function()
-            player:addLineChatElement("Usage: /name <new name> -- renames your own character.", 0.7, 0.7, 0.7)
+            player:addLineChatElement("Usage: /name <new name>, renames your own character.", 0.7, 0.7, 0.7)
         end)
         return
     end
@@ -939,7 +939,7 @@ function TAZC_Bio.saveName(text)
 
     -- One sendPlayerStatsChange call per setter, matching vanilla's proven
     -- pattern exactly (ISPlayerStatsUI:onChangeName never changes both
-    -- fields in one go -- its UI only edits one at a time -- so a single
+    -- fields in one go (its UI only edits one at a time), so a single
     -- call after setting both is an untested assumption; this isn't).
     local applied = safeExec(function()
         local desc = player:getDescriptor()
@@ -955,14 +955,14 @@ function TAZC_Bio.saveName(text)
     end
 
     -- This client's own copy is authoritative immediately (no network race
-    -- for your own descriptor) -- drop the stale cache entry right away.
+    -- for your own descriptor), drop the stale cache entry right away.
     local username = safeGet(function() return player:getUsername() end, nil)
     if username then
         nameCache[username] = nil
         hideNameplate(username)
     end
 
-    -- Tell the server so it can ping every other client to refresh -- see
+    -- Tell the server so it can ping every other client to refresh; see
     -- the module comment above for why this carries no name data itself.
     safeExec(function()
         sendClientCommand("TAZC", "NameSave", {})
@@ -1040,7 +1040,7 @@ function TAZC_Bio.saveDescription(text)
 end
 
 -- ============================================================================
--- PERSONAL NOTES (private remarks about ANOTHER player -- only you ever see
+-- PERSONAL NOTES (private remarks about ANOTHER player; only you ever see
 -- them). noteCache is keyed by target username = my note about them. Rides the
 -- Note* commands, which the server keys strictly to the authenticated sender.
 -- ============================================================================
@@ -1081,7 +1081,7 @@ end
     Clear the tagline when a fresh character is created.
 
     Taglines are keyed by username server-side, so without this a re-rolled
-    character walks around wearing the dead character's bio -- visible to
+    character walks around wearing the dead character's bio, visible to
     everyone but the owner. Called from TAZC_ChatPanel's OnCreatePlayer
     detection (the same hook that wipes stale chat history).
 
@@ -1132,14 +1132,14 @@ function TAZC_Bio.clearTaglineForFreshCharacter(player)
     -- Notes are NOT auto-wiped on a fresh character (changed 2026-09-17):
     -- this used to fire NoteClearAbout here, client-triggered with no
     -- server-side verification that the caller was actually a genuine
-    -- fresh character -- a modified client could call it mid-life to erase
+    -- fresh character; a modified client could call it mid-life to erase
     -- notes other players wrote about it, defeating the point of private
     -- notes as a moderation/reputation signal. It also conflicted with a
     -- planned respawn/lives system where a new life is mechanically a new
     -- character but NOT a new identity (XP and standing carry over), so
     -- wiping notes here would erase reputation on exactly the respawns
     -- that system wants treated as continuations. Clearing a target's
-    -- note graph is now an admin-only moderation action -- see
+    -- note graph is now an admin-only moderation action; see
     -- ServerCommands.AdminClearNotesAbout in TAZC_Server.lua and the
     -- client-side /notes clear <player> command in TAZC_Input.lua.
 
@@ -1168,7 +1168,7 @@ end
 --
 -- Internal contract: shared with TAZC_Avatar and TAZC_LangAdmin's own
 -- context-menu handlers, which mirrored this exact resolution before
--- converging on it -- a click can only ever resolve one way.
+-- converging on it; a click can only ever resolve one way.
 local function findClickedMovingObject(worldObjects, predicate)
     for _, worldObj in ipairs(worldObjects or {}) do
         local square = safeGet(function() return worldObj:getSquare() end, nil)
@@ -1189,7 +1189,7 @@ local function findClickedMovingObject(worldObjects, predicate)
 end
 
 -- Some mods (e.g. CompanionDogs) build their animals in a way that also
--- satisfies instanceof(obj, "IsoPlayer") -- exclude anything that's ALSO
+-- satisfies instanceof(obj, "IsoPlayer"); exclude anything that's ALSO
 -- an IsoAnimal so a right-clicked pet never resolves as "a player" here,
 -- regardless of why the engine double-matches it. Real pets are handled
 -- by findClickedDog below instead.
@@ -1232,7 +1232,7 @@ local function onContextMenu(player, context, worldObjects, test)
         return
     end
 
-    -- No player under the cursor -- check for a pet (currently: CompanionDogs
+    -- No player under the cursor; check for a pet (currently: CompanionDogs
     -- dogs). Same sheet window, dog-flavoured: breed/given name instead of a
     -- masked stranger, and just the private-notes box (no tagline/bio, dogs
     -- don't have one).
@@ -1265,7 +1265,7 @@ local function onServerCommand(module, command, args)
 
     elseif command == "NameUpdate" then
         -- Someone (possibly this client) renamed via /name. No name data
-        -- rides this ping -- see saveName's comment; every observer just
+        -- rides this ping; see saveName's comment; every observer just
         -- drops its cache and re-reads that player's descriptor, with a
         -- short forced-refresh window in case the engine's own sync hasn't
         -- landed yet (see pendingNameRefresh above).
@@ -1288,14 +1288,14 @@ local function onServerCommand(module, command, args)
             if pendingFreshBioNotice and args.username == pendingFreshBioNotice.username then
                 -- Reply to the fresh-character probe: this is the tagline as
                 -- it stood before clearTaglineForFreshCharacter wiped it.
-                -- Don't cache the stale value -- just tell the player if
+                -- Don't cache the stale value; just tell the player if
                 -- their new character was still wearing the old bio.
                 pendingFreshBioNotice = nil
                 if tagline ~= "" then
                     local localPlayer = getPlayer()
                     if localPlayer then
                         safeExec(function()
-                            localPlayer:addLineChatElement("Your bio still described your previous character -- it's been cleared. /bio to write a new one.", 0.7, 0.7, 0.7)
+                            localPlayer:addLineChatElement("Your bio still described your previous character, it's been cleared. /bio to write a new one.", 0.7, 0.7, 0.7)
                         end)
                     end
                 end
@@ -1368,7 +1368,7 @@ local function onServerCommand(module, command, args)
 
     elseif command == "AdminNotesAboutResult" then
         -- Reply to /notes view <username> (TAZC_Input.lua's AdminViewNotesAbout
-        -- send, TAZC_Server.lua's admin-gated reply) -- printed as plain chat
+        -- send, TAZC_Server.lua's admin-gated reply), printed as plain chat
         -- lines rather than a dedicated UI panel; a moderation lookup an
         -- admin runs occasionally, not a window worth building right now.
         --
@@ -1377,7 +1377,7 @@ local function onServerCommand(module, command, args)
         -- be circular. Matches the same in-function require idiom already
         -- used in TAZC_Input.lua for this exact reason.
         --
-        -- Uses TAZC_ChatPanel.systemMessage, NOT player:addLineChatElement --
+        -- Uses TAZC_ChatPanel.systemMessage, NOT player:addLineChatElement;
         -- confirmed live 2026-09-17 that raw addLineChatElement lines never
         -- actually render once TAZC_ChatPanel has taken over chat display;
         -- SystemMessage (TAZC_Client.lua's ClientCommands.SystemMessage) is
@@ -1392,7 +1392,7 @@ local function onServerCommand(module, command, args)
                         "No notes found about '" .. tostring(args.target) .. "'.",
                         { color = {200, 200, 200} })
                 else
-                    -- One systemMessage call per line -- every other caller of
+                    -- One systemMessage call per line; every other caller of
                     -- this function sends single-line text; embedding \n in
                     -- one message and hoping computeMessageLines renders it
                     -- as separate visual lines is untested and unnecessary

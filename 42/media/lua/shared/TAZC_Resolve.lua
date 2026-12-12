@@ -1,4 +1,4 @@
--- TAZC_Resolve -- concept->L2 resolution algorithm for the concept-keyed lex pipeline.
+-- TAZC_Resolve: concept->L2 resolution algorithm for the concept-keyed lex pipeline.
 --
 -- =============================================================================
 -- WHAT THIS IS
@@ -109,12 +109,12 @@ end
 -- =============================================================================
 -- INTROSPECTION HELPERS
 -- =============================================================================
--- Not on the render path -- reverse lookups for /lex and other consumers
+-- Not on the render path: reverse lookups for /lex and other consumers
 -- that need L2-form-to-concept or concept-to-L1-alias mapping.
 
 -- l2_lower -> conceptId, cached on the palette (`_reverseLex`); shared by the
 -- acquisition pass and the learner-speaker comprehension path (each used to
--- rebuild their own). Returns the map directly -- callers shouldn't mutate it.
+-- rebuild their own). Returns the map directly; callers shouldn't mutate it.
 -- Iteration is over SORTED concept ids, first writer wins: conflated forms
 -- (41 in current data, e.g. ay = MONTH/MOON) resolve to a stable canonical
 -- concept (lowest conceptId) rather than pairs()'s undefined order. This is

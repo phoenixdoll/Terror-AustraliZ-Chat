@@ -1,20 +1,20 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Dog Nameplate (CompanionDogs compatibility)
+    Terror AustraliZ Chat: Dog Nameplate (CompanionDogs compatibility)
 
     CompanionDogs (Workshop 3740052292, a third-party ALPHA mod we don't own)
     draws its own always-on name tag above every companion dog
     (CompanionDogs_NameTags.lua's ISCDNameTag). We can't patch that class
-    directly -- it's a `local` inside that mod's own file, never exposed on
+    directly; it's a `local` inside that mod's own file, never exposed on
     the global CompanionDogs table, so there's nothing of its UI element to
     require() or monkey-patch from here. What IS public is CD.Settings
     (shared/CompanionDogs/CompanionDogs_Settings.lua) and a handful of data
-    accessors (CD.data, CD.regCompanions, CD.breedNoun, CD.dist2D) -- all
+    accessors (CD.data, CD.regCompanions, CD.breedNoun, CD.dist2D), all
     real globals under the CompanionDogs table, not file-locals, and the
     same ones that mod's own code uses internally.
 
     So instead of hooking their render path, this: (1) turns off their
-    native name line via the public CD.Settings.setShowNames(false) --
+    native name line via the public CD.Settings.setShowNames(false);
     leaves every OTHER status line (alert bands, hunting/feeding feedback)
     untouched, since those aren't part of what was asked for, and (2) draws
     our OWN name-only tag, shown only while hovering, the same "hover-only"
@@ -50,7 +50,7 @@ end
 -- One-way: this flips CompanionDogs' own per-client saved setting to false
 -- and leaves it there. If DogNameplateHoverOnly is later turned off
 -- mid-session (a live sandbox change), the client just stops drawing ITS
--- OWN tag (see onTick below) -- it does NOT flip CompanionDogs.Settings
+-- OWN tag (see onTick below); it does NOT flip CompanionDogs.Settings
 -- back to true, so a player would see no dog name at all (native or ours)
 -- until they re-enable it themselves from that mod's own settings menu.
 -- Acceptable: this is a staff-configured toggle, not something flipped
@@ -75,11 +75,11 @@ local DOG_TAG_CONFIG = {
     font = UIFont.Small,
     color = {1.0, 1.0, 1.0, 1.0},
     shadowColor = {0, 0, 0, 0.7},
-    offsetY = 55,                 -- Lower than the player nameplate (110) -- dogs are smaller sprites.
+    offsetY = 55,                 -- Lower than the player nameplate (110); dogs are smaller sprites.
     yAdjust = 0,
-    maxDistance = 15,             -- Tiles -- same as the player nameplate's own radius.
+    maxDistance = 15,             -- Tiles, same as the player nameplate's own radius.
     -- Same approximate standing-character hitbox idea as TAZC_Bio's
-    -- isMouseOverTarget, just smaller -- a dog's sprite is smaller than a
+    -- isMouseOverTarget, just smaller; a dog's sprite is smaller than a
     -- person's.
     hoverHalfWidth = 16,
     hoverHeight = 55,
@@ -160,7 +160,7 @@ end
 
 -- ============================================================================
 -- POOL + SCAN (mirrors CompanionDogs_NameTags.lua's own tagSlot/gatherCompanions
--- pattern -- same engine, same shape, just built from CD's PUBLIC accessors
+-- pattern, same engine, same shape, just built from CD's PUBLIC accessors
 -- instead of its file-local pool/class)
 -- ============================================================================
 

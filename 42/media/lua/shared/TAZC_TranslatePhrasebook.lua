@@ -1,5 +1,5 @@
 -- ============================================================================
--- TAZC_TranslatePhrasebook -- fixed-phrase lookup for idiomatic translations.
+-- TAZC_TranslatePhrasebook: fixed-phrase lookup for idiomatic translations.
 --
 -- Sibling of the productive path per TRANSLATOR_SPEC.md section 9: idioms,
 -- fixed greetings, and conventional expressions whose meaning does not
@@ -737,7 +737,7 @@ M.entries = {
     { id = "ph.585", en = "won't",                 tr = "Yapmayacak.",            direction = "both", tags = {"response"} },
     { id = "ph.586", en = "can't",                 tr = "Yapamaz.",               direction = "both", tags = {"response"} },
     -- 9.0+ Mosaic: bare modal fragments. Clause-final standalone modal
-    -- ("if we can...", "I would..., "yes, will") — verb dropped from
+    -- ("if we can...", "I would..., "yes, will"), verb dropped from
     -- context. Provide generic deontic-impersonal Turkish.
     { id = "ph.587", en = "if we can",             tr = "yapabilirsek",          direction = "forward", tags = {"filler"} },
     { id = "ph.588", en = "if i can",              tr = "yapabilirsem",          direction = "forward", tags = {"filler"} },
@@ -941,7 +941,7 @@ M.entries = {
     { id = "ph.744", en = "sounds good",                    tr = "Kula\196\159a iyi geliyor.",                  direction = "both", tags = {"response"} },
     { id = "ph.745", en = "sounds great",                   tr = "Kula\196\159a harika geliyor.",               direction = "forward", tags = {"response"} },
     { id = "ph.746", en = "sounds like a plan",             tr = "G\195\188zel plan.",                          direction = "both", tags = {"response"} },
-    -- "went home" / "go home" — engine drops DAT case on "home" adverb
+    -- "went home" / "go home": engine drops DAT case on "home" adverb
     { id = "ph.747", en = "i went home",                    tr = "Eve gittim.",                                  direction = "both", tags = {"chat"} },
     { id = "ph.748", en = "we went home",                   tr = "Eve gittik.",                                  direction = "both", tags = {"chat"} },
     { id = "ph.749", en = "they went home",                 tr = "Eve gittiler.",                                direction = "both", tags = {"chat"} },
@@ -1157,7 +1157,7 @@ M.entries = {
     { id = "ph.925", en = "right answer",                   tr = "Do\196\159ru cevap.",                          direction = "both", tags = {"chat"} },
     { id = "ph.926", en = "wrong answer",                   tr = "Yanl\196\177\197\159 cevap.",                  direction = "both", tags = {"chat"} },
 
-    -- "cool" = awesome (vs serin/temperature) — already have ph.778
+    -- "cool" = awesome (vs serin/temperature), already have ph.778
     { id = "ph.927", en = "thats cool",                     tr = "Haval\196\177.",                              direction = "forward", tags = {"response"} },
     { id = "ph.928", en = "that's cool",                    tr = "Haval\196\177.",                              direction = "forward", tags = {"response"} },
     { id = "ph.929", en = "very cool",                      tr = "\195\135ok haval\196\177.",                   direction = "both", tags = {"response"} },
@@ -1190,13 +1190,13 @@ M.entries = {
     { id = "ph.950", en = "feels bad",                      tr = "K\195\182t\195\188 geliyor.",                 direction = "both", tags = {"response"} },
     { id = "ph.951", en = "it feels good",                  tr = "\196\176yi geliyor.",                          direction = "both", tags = {"response"} },
 
-    -- "sounds X" — many already covered (sounds good/great/like a plan)
+    -- "sounds X": many already covered (sounds good/great/like a plan)
     { id = "ph.952", en = "sounds bad",                     tr = "Kula\196\159a k\195\182t\195\188 geliyor.",   direction = "both", tags = {"response"} },
     { id = "ph.953", en = "sounds amazing",                 tr = "Kula\196\159a harika geliyor.",               direction = "forward", tags = {"response"} },
     { id = "ph.954", en = "sounds awful",                   tr = "Kula\196\159a berbat geliyor.",               direction = "both", tags = {"response"} },
     { id = "ph.955", en = "sounds fun",                     tr = "Kula\196\159a e\196\159lenceli geliyor.",    direction = "both", tags = {"response"} },
 
-    -- "free" = available (vs özgür/liberty) — already have "when are you free"
+    -- "free" = available (vs özgür/liberty), already have "when are you free"
     { id = "ph.956", en = "i am free",                      tr = "M\195\188saitim.",                             direction = "both", tags = {"response"} },
     { id = "ph.957", en = "i'm free",                       tr = "M\195\188saitim.",                             direction = "forward", tags = {"response"} },
     { id = "ph.958", en = "are you free",                   tr = "M\195\188sait misin?",                        direction = "both", tags = {"question"} },
@@ -1209,7 +1209,7 @@ M.entries = {
     { id = "ph.963", en = "too hard",                       tr = "\195\135ok zor.",                              direction = "both", tags = {"response"} },
     { id = "ph.964", en = "really hard",                    tr = "Ger\195\167ekten zor.",                       direction = "both", tags = {"response"} },
 
-    -- "X means Y" — verb sense already works
+    -- "X means Y": verb sense already works
     -- "be mean" = cruel (vs verb mean=signify)
     { id = "ph.965", en = "don't be mean",                  tr = "K\195\182t\195\188 olma.",                    direction = "both", tags = {"chat"} },
     { id = "ph.966", en = "dont be mean",                   tr = "K\195\182t\195\188 olma.",                    direction = "forward", tags = {"chat"} },
@@ -1297,7 +1297,7 @@ M.entries = {
     { id = "ph.1038", en = "it's alright",                  tr = "\196\176yi.",                                  direction = "forward", tags = {"response"} },
     { id = "ph.1039", en = "its alright",                   tr = "\196\176yi.",                                  direction = "forward", tags = {"response"} },
     { id = "ph.1040", en = "everything will be alright",    tr = "Her \197\159ey yolunda olacak.",              direction = "both", tags = {"response"} },
-    -- 3rd-person right (correct) — needed for Pattern J composition
+    -- 3rd-person right (correct), needed for Pattern J composition
     -- ("I think she is right" -> "Sanırım haklı")
     { id = "ph.1041", en = "he is right",                   tr = "Hakl\196\177.",                                direction = "forward", tags = {"response"} },
     { id = "ph.1042", en = "she is right",                  tr = "Hakl\196\177.",                                direction = "forward", tags = {"response"} },
@@ -1323,12 +1323,12 @@ M.entries = {
     { id = "ph.1058", en = "restart the server",            tr = "Sunucuyu yeniden ba\197\159lat.",              direction = "forward", tags = {"chat"} },
     { id = "ph.1059", en = "the server is restarting",      tr = "Sunucu yeniden ba\197\159l\196\177yor.",      direction = "forward", tags = {"chat"} },
     { id = "ph.1060", en = "the server crashed",            tr = "Sunucu \195\167\195\182kt\195\188.",         direction = "forward", tags = {"chat"} },
-    -- Social meeting idioms — proper Turkish forms
+    -- Social meeting idioms: proper Turkish forms
     { id = "ph.1061", en = "nice to meet you",              tr = "Tan\196\177\197\159t\196\177\196\159\196\177m\196\177za memnun oldum.", direction = "both", tags = {"greeting"} },
     { id = "ph.1062", en = "pleasure to meet you",          tr = "Sizinle tan\196\177\197\159mak bir zevk.",    direction = "forward", tags = {"greeting"} },
     { id = "ph.1063", en = "good to see you",               tr = "Seni g\195\182rmek g\195\188zel.",            direction = "both", tags = {"greeting"} },
     { id = "ph.1064", en = "nice to see you",               tr = "Seni g\195\182rmek g\195\188zel.",            direction = "forward", tags = {"greeting"} },
-    -- Trust — Turkish verb güvenmek takes DAT (sana/bana), not ACC
+    -- Trust: Turkish verb güvenmek takes DAT (sana/bana), not ACC
     { id = "ph.1065", en = "can i trust you",               tr = "Sana g\195\188venebilir miyim?",              direction = "both", tags = {"question"} },
     { id = "ph.1066", en = "do you trust me",               tr = "Bana g\195\188veniyor musun?",                direction = "both", tags = {"question"} },
     { id = "ph.1067", en = "i trust you",                   tr = "Sana g\195\188veniyorum.",                    direction = "both", tags = {"response"} },
@@ -1360,7 +1360,7 @@ M.entries = {
     { id = "ph.1090", en = "what was that sound",           tr = "O ses neydi?",                                 direction = "forward", tags = {"question"} },
     { id = "ph.1091", en = "what is your story",            tr = "Hikayen nedir?",                               direction = "both", tags = {"question"} },
     { id = "ph.1092", en = "stop running",                  tr = "Ko\197\159may\196\177 b\196\177rak.",         direction = "both", tags = {"chat"} },
-    -- Call X imperatives — engine confuses call.n (noun "call") with call.v
+    -- Call X imperatives: engine confuses call.n (noun "call") with call.v
     -- (verb imperative "ara"). Phrasebook the chat-frequent forms.
     { id = "ph.1093", en = "call me",                       tr = "Beni ara.",                                    direction = "both", tags = {"chat"} },
     { id = "ph.1094", en = "call her",                      tr = "Onu ara.",                                     direction = "forward", tags = {"chat"} },
@@ -1401,7 +1401,7 @@ M.entries = {
     { id = "ph.1124", en = "if it rains",                   tr = "Ya\196\159mur ya\196\159arsa",                direction = "forward", tags = {"conditional"} },
     { id = "ph.1125", en = "if it snows",                   tr = "Kar ya\196\159arsa",                          direction = "forward", tags = {"conditional"} },
     { id = "ph.1126", en = "if it works",                   tr = "\195\135al\196\177\197\159\196\177rsa",       direction = "forward", tags = {"conditional"} },
-    -- "When you V" common forms — Turkish uses -dığında (when) which the
+    -- "When you V" common forms: Turkish uses -dığında (when) which the
     -- engine doesn't construct productively; phrasebook the high-frequency ones
     { id = "ph.1127", en = "when you arrive",               tr = "Geldi\196\159inde",                            direction = "forward", tags = {"conditional"} },
     { id = "ph.1128", en = "when you get there",            tr = "Oraya vard\196\177\196\159\196\177nda",       direction = "forward", tags = {"conditional"} },
@@ -1409,7 +1409,7 @@ M.entries = {
     { id = "ph.1130", en = "when you can",                  tr = "Yapabildi\196\159inde",                        direction = "forward", tags = {"conditional"} },
     { id = "ph.1131", en = "when you see him",              tr = "Onu g\195\182rd\195\188\196\159\195\188nde",   direction = "forward", tags = {"conditional"} },
     { id = "ph.1132", en = "when you hear something",       tr = "Bir \197\159ey duydu\196\159unda",             direction = "forward", tags = {"conditional"} },
-    -- Door-knock sense — engine has knock.v -> tıklamak (mouse-click).
+    -- Door-knock sense: engine has knock.v -> tıklamak (mouse-click).
     -- For PZ door context, kapıyı çalmak / kapıyı vurmak is the natural form.
     { id = "ph.1133", en = "knock on the door",             tr = "Kap\196\177y\196\177 \195\167al.",           direction = "both", tags = {"chat"} },
     { id = "ph.1134", en = "knock first",                   tr = "\195\150nce kap\196\177y\196\177 \195\167al.", direction = "forward", tags = {"chat"} },
@@ -1521,7 +1521,7 @@ M.entries = {
     { id = "ph.1230", en = "meet me by the river",          tr = "Nehir kenar\196\177nda bulu\197\159al\196\177m.", direction = "forward", tags = {"chat"} },
     { id = "ph.1231", en = "by the river",                  tr = "Nehir kenar\196\177nda",                       direction = "forward", tags = {"spatial"} },
     { id = "ph.1232", en = "by the door",                   tr = "Kap\196\177n\196\177n yan\196\177nda",         direction = "forward", tags = {"spatial"} },
-    -- "look above" / "look below" — adverbial form without object
+    -- "look above" / "look below": adverbial form without object
     { id = "ph.1233", en = "look above",                    tr = "Yukar\196\177 bak.",                            direction = "forward", tags = {"chat"} },
     { id = "ph.1234", en = "look up",                       tr = "Yukar\196\177 bak.",                            direction = "forward", tags = {"chat"} },
     { id = "ph.1235", en = "look below",                    tr = "A\197\159a\196\159\196\177 bak.",              direction = "forward", tags = {"chat"} },
@@ -1535,7 +1535,7 @@ M.entries = {
     { id = "ph.1276", en = "on top of",                     tr = "\195\188st\195\188nde",                        direction = "forward", tags = {"spatial"} },
     { id = "ph.1277", en = "next to the door",              tr = "Kap\196\177n\196\177n yan\196\177nda",         direction = "forward", tags = {"spatial"} },
     { id = "ph.1278", en = "next to the window",            tr = "Pencerenin yan\196\177nda",                    direction = "forward", tags = {"spatial"} },
-    -- Time idioms — "last night" / "in X" / "for X"
+    -- Time idioms: "last night" / "in X" / "for X"
     { id = "ph.1279", en = "last night",                    tr = "D\195\188n gece",                              direction = "forward", tags = {"time"} },
     { id = "ph.1280", en = "tomorrow night",                tr = "Yar\196\177n gece",                            direction = "forward", tags = {"time"} },
     { id = "ph.1281", en = "this morning",                  tr = "Bu sabah",                                      direction = "forward", tags = {"time"} },
@@ -1562,7 +1562,7 @@ M.entries = {
     { id = "ph.1301", en = "never give up",                 tr = "Asla pes etme.",                                direction = "both", tags = {"chat"} },
     { id = "ph.1302", en = "never come back",               tr = "Bir daha asla geri gelme.",                     direction = "forward", tags = {"chat"} },
     { id = "ph.1303", en = "never lose hope",               tr = "Asla umudunu kaybetme.",                        direction = "forward", tags = {"chat"} },
-    -- Speech act verbs — "he told me to X" / "she said X" idioms
+    -- Speech act verbs: "he told me to X" / "she said X" idioms
     -- Engine collapses these awkwardly; productive Pattern N needed for full coverage
     { id = "ph.1239", en = "he told me to leave",           tr = "Bana ayr\196\177lmam\196\177 s\195\182yledi.", direction = "forward", tags = {"chat"} },
     { id = "ph.1240", en = "she told me to leave",          tr = "Bana ayr\196\177lmam\196\177 s\195\182yledi.", direction = "forward", tags = {"chat"} },
@@ -1598,7 +1598,7 @@ M.entries = {
     { id = "ph.1268", en = "it is empty",                   tr = "Bo\197\159.",                                   direction = "forward", tags = {"chat"} },
     { id = "ph.1269", en = "it was quiet",                  tr = "Sessizdi.",                                     direction = "forward", tags = {"chat"} },
     { id = "ph.1270", en = "everything was quiet",          tr = "Her \197\159ey sessizdi.",                      direction = "forward", tags = {"chat"} },
-    -- "VERB at X" — these English verbs take DAT in Turkish (bakmak, ateş etmek,
+    -- "VERB at X": these English verbs take DAT in Turkish (bakmak, ateş etmek,
     -- nişan almak). The at.prep defaults to LOC. Phrasebook the chat-frequent
     -- person-object combinations.
     { id = "ph.1304", en = "she looked at me",              tr = "Bana bakt\196\177.",                            direction = "forward", tags = {"chat"} },
@@ -1697,7 +1697,7 @@ M.entries = {
     { id = "ph.1420", en = "they could have died",          tr = "\195\150lebilirlerdi.",                        direction = "forward", tags = {"chat"} },
     { id = "ph.1421", en = "i could have died",             tr = "\195\150lebilirdim.",                          direction = "forward", tags = {"chat"} },
     { id = "ph.1422", en = "you could have died",           tr = "\195\150lebilirdin.",                          direction = "forward", tags = {"chat"} },
-    -- Partitive quantifiers — "X of Y" structure
+    -- Partitive quantifiers: "X of Y" structure
     { id = "ph.1375", en = "all of them are dead",          tr = "Hepsi \195\182l\195\188.",                    direction = "forward", tags = {"chat"} },
     { id = "ph.1376", en = "all of them are gone",          tr = "Hepsi gitti.",                                  direction = "forward", tags = {"chat"} },
     { id = "ph.1377", en = "all of them",                   tr = "Hepsi",                                         direction = "forward", tags = {"chat"} },
@@ -1828,7 +1828,7 @@ local function normalise(text)
         text = text:gsub(contracted, expanded)
     end
     -- 9.0+ Mosaic: chat-style 'in' for 'ing' canonicalization. Patterns
-    -- like "kiddin'", "goin'", "doin'", "huntin'" — the trailing
+    -- like "kiddin'", "goin'", "doin'", "huntin'". The trailing
     -- apostrophe stands in for the dropped 'g'. Re-add the 'g' before
     -- terminator strip so phrasebook entries written with full "-ing"
     -- (e.g. "no kidding") match chat-input.

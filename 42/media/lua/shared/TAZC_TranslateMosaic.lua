@@ -1,6 +1,6 @@
 --[[
 ================================================================================
-    Terror AustraliZ Chat - Mosaic Translation Wrapper (9.0+)
+    Terror AustraliZ Chat: Mosaic Translation Wrapper (9.0+)
 ================================================================================
     
     Wraps the lower-level T.translate() with clause-level processing and
@@ -65,7 +65,7 @@ Mosaic._MAX_DEPTH = 3
 -- ("Güçlü allies" mixed > "strong allies" pure-English for a TR
 -- reader) while still rejecting near-passthroughs. Previously 0.7
 -- but that was wasting 300+ chat clauses where the engine produced
--- usable output. Lower bound is judgment — go too low and we emit
+-- usable output. Lower bound is judgment: go too low and we emit
 -- English-with-cosmetic-Turkish, which is worse than passthrough.
 Mosaic.MOSAIC_THRESHOLD = 0.6
 
@@ -114,7 +114,7 @@ function Mosaic.splitClauses(input)
     -- the collapsed interjection becomes its own clause when the
     -- original had no terminator (e.g. "no no no i jacked it" -> "no, i
     -- jacked it"). 2-token repeats are sometimes intentional ("good
-    -- good" = "very good") so we're conservative — 3+ only.
+    -- good" = "very good") so we're conservative: 3+ only.
     do
         local words = {}
         for w in input:gmatch("%S+") do table.insert(words, w) end
@@ -179,7 +179,7 @@ function Mosaic.splitClauses(input)
                     --   DET/POSS -> POSS-NP is genitive ("the my X")
                     --   CONJ     -> POSS-NP continues a coordinated NP
                     --   PRON (after DITRANS-VERB) -> POSS-NP is theme in a
-                    --              ditransitive ("Give me my keys" —
+                    --              ditransitive ("Give me my keys":
                     --              recipient-pron + theme-NP, not vocative).
                     --              8.16.x: tighter than "any PRON" so
                     --              "thank you my friend" still vocative-splits.
@@ -265,7 +265,7 @@ function Mosaic.splitClauses(input)
     -- 9.1.3+: conditional "and" split. "and" is dangerous to split
     -- unconditionally (would split "bread and butter" into pieces).
     -- Only split when "and" is followed by a subject pronoun (I/you/
-    -- he/she/it/we/they/there) — that's a strong signal it's connecting
+    -- he/she/it/we/they/there), that's a strong signal it's connecting
     -- clauses, not noun phrases. Misses cases like "and the X did Y"
     -- but those are rare; preserving NP integrity matters more.
     local function softSplitAnd(s)
@@ -315,7 +315,7 @@ function Mosaic.splitClauses(input)
     working = softSplitSo(working)
     working = softSplitConj(working, "because")
     working = softSplitConj(working, "cause")  -- chat-speak for "because"
-    -- 9.0+: 'or' is bimodal — it's a CLAUSE boundary in cases like
+    -- 9.0+: 'or' is bimodal, it's a CLAUSE boundary in cases like
     -- "Do you need X or are you good?" but a WORD coordination in
     -- "ammo or food", "she runs or walks". Default: don't split, so
     -- word/VP coordination keeps working through Pass 2.7. Override:
@@ -343,8 +343,8 @@ function Mosaic.splitClauses(input)
     --   -> clause1 "If you're tired" / sep "," / clause2 "rest"
     --
     -- IMPORTANT exclusion: when "when" or "if" is followed by an
-    -- auxiliary verb (did/do/will/can/etc.), it's not a subordinator —
-    -- it's a WH-interrogative or an embedded question. Splitting here
+    -- auxiliary verb (did/do/will/can/etc.), it's not a subordinator.
+    -- It's a WH-interrogative or an embedded question. Splitting here
     -- would strand the WH word in the separator and the engine would
     -- never see it. We check the IMMEDIATELY-NEXT content word and skip
     -- the split if it's auxiliary-shaped.
@@ -353,7 +353,7 @@ function Mosaic.splitClauses(input)
             function(pre, c, post, nextWord)
                 local lc = nextWord:lower():gsub("[%.,!%?;:]+$", "")
                 if AUX_INDICATORS[lc] then
-                    -- Interrogative use — leave the string intact.
+                    -- Interrogative use: leave the string intact.
                     return pre .. c .. post .. nextWord
                 end
                 return pre .. "\1CONJ_BREAK\1" .. c .. post .. nextWord
@@ -380,7 +380,7 @@ function Mosaic.splitClauses(input)
                 clauses[#clauses].sep = clauses[#clauses].sep .. "\1ELLIPSIS\1"
                 clauses[#clauses].endOfSentence = true
             else
-                -- Ellipsis with no preceding text — emit as its own clause.
+                -- Ellipsis with no preceding text: emit as its own clause.
                 table.insert(clauses, {
                     text          = "",
                     sep           = "\1ELLIPSIS\1",
@@ -447,7 +447,7 @@ function Mosaic.splitClauses(input)
                 })
                 buf = ""
             else
-                -- Punctuation with no clause text before it -- attach to
+                -- Punctuation with no clause text before it, attach to
                 -- previous clause's separator if any.
                 if #clauses > 0 then
                     clauses[#clauses].sep = clauses[#clauses].sep .. sep
@@ -520,8 +520,8 @@ function Mosaic.splitClauses(input)
     end
 
     -- 9.0+ Mosaic: merge stranded-modal clauses. When an ellipsis (or
-    -- comma/semicolon) sits between a modal and its verb — "I'll...
-    -- grab something" — the splitter strands the modal in its own
+    -- comma/semicolon) sits between a modal and its verb, as in "I'll...
+    -- grab something", the splitter strands the modal in its own
     -- clause where it can't translate. The result is "I'll..." stays
     -- English while "Bir şeyi kap" succeeds. Worse, the modal-future
     -- meaning is lost.
@@ -581,7 +581,7 @@ function Mosaic.splitClauses(input)
             -- typed). New clause text = stranded text + sep + next text.
             local nextCl = clauses[i + 1]
             local sep = cl.sep or ""
-            -- Sep might be "\1ELLIPSIS\1 " — replace marker if any
+            -- Sep might be "\1ELLIPSIS\1 ", replace marker if any
             sep = sep:gsub("\1ELLIPSIS\1", "...")
             nextCl.text = cl.text .. sep .. nextCl.text
             -- nextCl keeps its own sep (the separator AFTER the merged pair)
@@ -625,7 +625,7 @@ local TR_LOWER_FIRST = {
 }
 
 -- For the i/I ambiguity above: ASCII "I" alone is almost always the
--- English pronoun (when it leaks) or a Turkish capital — without context
+-- English pronoun (when it leaks) or a Turkish capital. Without context
 -- we can't safely down-case. Leave ASCII "I" alone. The rest of the table
 -- handles the Turkish-specific cases unambiguously.
 TR_LOWER_FIRST["I"] = nil
@@ -815,7 +815,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
     local Lexicon    = require("TAZC_TranslateLexicon")
     local Morphology = require("TAZC_TranslateMorphology")
 
-    -- Helper: resolve an English verb surface (possibly inflected -- "thought",
+    -- Helper: resolve an English verb surface (possibly inflected, "thought",
     -- "said", "went") to its VERB lex entry with non-empty tr_stem.
     --
     -- For irregular past forms that conflict with AUX/MODAL entries (e.g.
@@ -923,7 +923,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
     -- =====================================================================
     -- Kahlua/Lua 5.1 has no `goto`; `do repeat … until true end` with `break`
     -- is the canonical 5.1 idiom for the same "abandon this pattern, fall
-    -- through" early-exit. (The inner `for`-loop break below is unaffected —
+    -- through" early-exit. (The inner `for`-loop break below is unaffected,
     -- the three pattern-abandon breaks all sit outside it.)
     do repeat
         -- No-object variant first
@@ -1336,7 +1336,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
             return capitalizeFirstLetter(body)
         end
 
-        -- Resolve subject (bare noun, no plural — Turkish convention)
+        -- Resolve subject (bare noun, no plural, Turkish convention)
         local function resolveSubject(word)
             local entry = lookupNounEntry(word)
             if not entry then return nil end
@@ -1512,10 +1512,10 @@ function Mosaic.tryEmbeddedWHRewrite(input)
     -- =====================================================================
     -- Pattern H: possessive existential negation
     -- English: "I have no X" / "you have no X" / etc.
-    -- Turkish: "X-POSS yok" — same as Pattern G but with possessive marker.
+    -- Turkish: "X-POSS yok", same as Pattern G but with possessive marker.
     --
     -- Engine handles positive "I have X" → "X-POSS var" correctly, but
-    -- breaks on negative — emits "Hiç X-POSS var" (keeps var instead of
+    -- breaks on negative: emits "Hiç X-POSS var" (keeps var instead of
     -- switching to yok). Pattern H fixes this.
     --
     -- "I have no money."  → "Param yok."     (1sg)
@@ -1556,7 +1556,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
             "^(%w+)%s+doesn't%s+have%s+any%s+(%w+)$",
             "^(%w+)%s+does%s+not%s+have%s+any%s+(%w+)$",
             "^(%w+)%s+doesnt%s+have%s+any%s+(%w+)$",
-            -- "I don't have X" (no "any" — still a negation)
+            -- "I don't have X" (no "any", still a negation)
             "^(%w+)%s+don't%s+have%s+(%w+)$",
             "^(%w+)%s+do%s+not%s+have%s+(%w+)$",
             "^(%w+)%s+dont%s+have%s+(%w+)$",
@@ -1571,7 +1571,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
             "^(%w+)%s+didn't%s+have%s+any%s+(%w+)$",
             "^(%w+)%s+did%s+not%s+have%s+any%s+(%w+)$",
             "^(%w+)%s+didnt%s+have%s+any%s+(%w+)$",
-            -- "I didn't have X" (no "any" — still negation)
+            -- "I didn't have X" (no "any", still negation)
             "^(%w+)%s+didn't%s+have%s+(%w+)$",
             "^(%w+)%s+did%s+not%s+have%s+(%w+)$",
             "^(%w+)%s+didnt%s+have%s+(%w+)$",
@@ -1728,7 +1728,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
             ["it"]   = "ondan",
             ["we"]   = "bizden",   ["us"]   = "bizden",
             ["they"] = "onlardan", ["them"] = "onlardan",
-            -- Demonstratives — "than this/that" cases
+            -- Demonstratives: "than this/that" cases
             ["this"] = "bundan",
             ["that"] = "ondan",
         }
@@ -1845,7 +1845,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
             local yLower = y:lower()
             -- Skip if X is a function word that can't be a possessor. "there's"
             -- "here's" "where's" "what's" "who's" "how's" "that's" "this's"
-            -- are all contractions of "X is" — not possessives. The engine's
+            -- are all contractions of "X is", not possessives. The engine's
             -- contraction expander handles them; Pattern O must not pre-empt.
             local SKIP_POSSESSOR = {
                 ["there"] = true, ["here"] = true, ["where"] = true,
@@ -1859,7 +1859,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
             }
             -- Skip if Y starts with "is/are/was/were/has/have" (these are
             -- contractions like "John's tired" = "John is tired", handled
-            -- by the contraction expander upstream — defensive guard).
+            -- by the contraction expander upstream (defensive guard).
             local SKIP_HEAD = {
                 ["is"]=true, ["are"]=true, ["was"]=true, ["were"]=true,
                 ["has"]=true, ["have"]=true, ["been"]=true, ["a"]=true,
@@ -1898,7 +1898,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
                         local genOk, genForm = pcall(
                             Morphology.applyGenitive, xLower)
                         if genOk and genForm then
-                            -- genForm is "johnun" — replace lowercase prefix
+                            -- genForm is "johnun", replace lowercase prefix
                             -- with original-case prefix + apostrophe
                             local suffixLen = #genForm - #xLower
                             if suffixLen > 0 then
@@ -2102,7 +2102,7 @@ function Mosaic.tryEmbeddedWHRewrite(input)
                         end
                     end
                     -- Veto when the token has a verb/modal reading and
-                    -- no nominal reading at all — "came/left/will/can"
+                    -- no nominal reading at all: "came/left/will/can"
                     -- shouldn't be treated as a coordinated subject.
                     if (hasVerb or hasModal) and not hasPron and not hasNoun then
                         return nil
@@ -2453,7 +2453,7 @@ function Mosaic.translate(input)
             and not clauses[clauseIdx - 1].endOfSentence
 
         if tokens < Mosaic.MIN_CLAUSE_TOKENS then
-            -- Too short to be worth processing — passthrough.
+            -- Too short to be worth processing. Passthrough.
             local r = { kind = "passthrough_short", text = cl.text, coverage = 0 }
             table.insert(results, r)
             table.insert(outputParts, cl.text)
@@ -2508,7 +2508,7 @@ function Mosaic.translate(input)
             -- clauses (1-3 tokens) get a relaxed threshold (0.5) because
             -- a single unknown drags ratio coverage hard ("strong allies"
             -- at 0.50 is half-known, but the structural unit is just an
-            -- ADJ+NOUN). Longer clauses keep 0.6 — they have more room
+            -- ADJ+NOUN). Longer clauses keep 0.6, they have more room
             -- to absorb a stray leak and the ratio is more meaningful.
             local effectiveThreshold = Mosaic.MOSAIC_THRESHOLD
             if tokens <= 3 then
@@ -2538,7 +2538,7 @@ function Mosaic.translate(input)
                 table.insert(outputParts, text)
                 turkishClauseCount = turkishClauseCount + 1
             else
-                -- Below threshold — pass original English through.
+                -- Below threshold, pass original English through.
                 table.insert(results, {
                     kind     = "english_passthrough",
                     input    = cl.text,

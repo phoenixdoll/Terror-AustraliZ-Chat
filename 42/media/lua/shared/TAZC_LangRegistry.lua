@@ -1,4 +1,4 @@
--- TAZC_LangRegistry -- language palette registration.
+-- TAZC_LangRegistry: language palette registration.
 --
 -- =============================================================================
 -- WHY THIS EXISTS
@@ -11,10 +11,10 @@
 -- This registry inverts the dependency: palette files declare themselves
 -- *into* the language system, instead of TAZC_Lang reaching *out* for them.
 -- Drop a new palette file in shared/, give it a register() call at the
--- bottom, and the system picks it up -- no TAZC_Lang edits.
+-- bottom, and the system picks it up; no TAZC_Lang edits.
 --
 -- =============================================================================
--- USAGE -- defining a new palette
+-- USAGE: defining a new palette
 -- =============================================================================
 --
 --   -- File: TAZC_Palette_German.lua (in shared/)
@@ -37,14 +37,14 @@
 -- =============================================================================
 -- ENGLISH
 -- =============================================================================
--- English is the universal baseline -- no palette, no transform, everyone
+-- English is the universal baseline: no palette, no transform, everyone
 -- understands. It's always a known language but has no registered palette.
 -- `getPalette("english")` returns nil; `isKnownLanguage("english")` returns true.
 --
 -- =============================================================================
 -- PUBLIC API
 -- =============================================================================
---   M.register(name, palette)         -- palette files self-register
+--   M.register(name, palette)         : palette files self-register
 --   M.getPalette(name)        -> palette|nil
 --   M.getModality(name)       -> "signed"|"spoken"|nil
 --   M.isKnownLanguage(name)   -> bool
@@ -60,7 +60,7 @@ local M = {
     -- carry "asl" as its speaking/native language indefinitely; if the ASL
     -- palette ever fails to load or register on some future build, callers
     -- that gate on `getPalette(name).modality` would silently see nil and
-    -- treat a signed speaker as an ordinary spoken one -- breaking the
+    -- treat a signed speaker as an ordinary spoken one, breaking the
     -- "signed languages never transmit over radio" guarantee. This table
     -- keeps modality identity alive even when the palette itself isn't.
     metadata = {
@@ -76,7 +76,7 @@ local M = {
 -- time rather than letting bad data silently produce bad babble. Returns
 -- (true, nil) on success or (false, errorMessage) on a structural problem.
 --
--- This is intentionally permissive -- only checks what would cause babble
+-- This is intentionally permissive: only checks what would cause babble
 -- failures, not stylistic concerns. Optional integration-layer fields
 -- (lex/zipf) are checked for *shape* if present but are not required: a
 -- phonetic-only palette without acquisition support is a legitimate use
@@ -87,7 +87,7 @@ local M = {
 
 -- Dense array check, not just "ipairs finds only strings": ipairs stops at
 -- the first gap and ignores non-integer keys, so a malformed table like
--- {[1]="a", [3]="b", extra="junk"} used to sail through as "valid" -- the
+-- {[1]="a", [3]="b", extra="junk"} used to sail through as "valid". The
 -- fix walks every key/value pair and requires positive-integer keys with
 -- no gaps (maxIndex == count) so an authoring mistake in a palette file is
 -- caught here instead of silently producing bad babble downstream.
@@ -107,7 +107,7 @@ local function isStringList(t)
 end
 
 -- Validate palette.lex shape (concept-keyed table). Shared by the spoken
--- palette's OPTIONAL lex and the signed palette's REQUIRED lex -- same
+-- palette's OPTIONAL lex and the signed palette's REQUIRED lex; same
 -- shape either way, just a different presence rule at the call site.
 local function validateLexField(lex)
     if type(lex) ~= "table" then
@@ -133,7 +133,7 @@ local function validateLexField(lex)
                 "palette.lex['%s'].l2 must be a non-empty string", conceptId)
         end
         -- Extra keys on a lex entry beyond l2 aren't enforced at
-        -- validation time -- ignored rather than rejected, so an older
+        -- validation time; ignored rather than rejected, so an older
         -- third-party palette carrying now-unused fields still loads.
         -- Future tightening can add concept-existence checks here.
     end
@@ -143,7 +143,7 @@ end
 -- Validate a SIGNED-modality palette (R-A1). ASL is a real language, not a
 -- dummy-pooled spoken palette in a costume: `gestures` (the babble-
 -- equivalent surface pool) and `lex` (concept -> gloss) are REQUIRED, and
--- the four phonology pools are refused if present -- no half-modality
+-- the four phonology pools are refused if present; no half-modality
 -- palette can declare both a syllable alphabet and a gesture pool.
 local function validateSignedPalette(palette)
     for _, field in ipairs({"onsets", "nuclei", "codas", "functionWords"}) do
@@ -208,13 +208,13 @@ function M.validate(palette)
     -- TAZC_Concepts.lua and read cross-language by the Connection bonus.
     -- A palette that still declares these fields is presumed to be
     -- pre-pivot and gets rejected with a migration hint. Checked before the
-    -- modality branch -- the rule applies to any palette shape.
+    -- modality branch; the rule applies to any palette shape.
     if palette.dictionary ~= nil then
-        return false, "palette.dictionary is removed in the concept-tree schema -- migrate to " ..
+        return false, "palette.dictionary is removed in the concept-tree schema. Migrate to " ..
             "palette.lex (concept-keyed). See docs/ARCHITECTURE.md."
     end
     if palette.lexicalSets ~= nil then
-        return false, "palette.lexicalSets is removed in the concept-tree schema -- sets are " ..
+        return false, "palette.lexicalSets is removed in the concept-tree schema. Sets are " ..
             "declared centrally in TAZC_Concepts.lua. See docs/ARCHITECTURE.md."
     end
 
@@ -248,7 +248,7 @@ function M.validate(palette)
     --   { CONCEPT_ID = { l2 = "form" }, ... }
     -- The keys must be valid concept IDs declared in TAZC_Concepts. Entries
     -- with unknown concept IDs are flagged loudly and the palette is
-    -- refused -- better to fail registration than to ship a palette that
+    -- refused; better to fail registration than to ship a palette that
     -- silently mis-resolves. Optional for a spoken palette (a phonetic-only
     -- palette without acquisition support is a legitimate use case).
     if palette.lex ~= nil then
@@ -309,7 +309,7 @@ function M.getPalette(name)
     return M.palettes[name:lower()]
 end
 
--- Physical modality is language identity, not palette payload -- see the
+-- Physical modality is language identity, not palette payload; see the
 -- BUGFIX note on M.metadata above. Stays available when a palette fails
 -- validation, is absent from the build, or becomes unavailable after
 -- persisted character state has already selected it.
@@ -340,7 +340,7 @@ end
 -- DISPLAY NAME
 -- =============================================================================
 -- Player-facing form of a language name. Defaults to Title-Case of the
--- (always-lowercase) registry key -- "french" -> "French" -- which reads
+-- (always-lowercase) registry key ("french" -> "French"), which reads
 -- correctly for an ordinary word but mangles an acronym ("asl" -> "Asl"
 -- instead of "ASL"). A palette opts out of the default by setting its own
 -- palette.displayName ("ASL" for the ASL palette); that value wins whenever
@@ -351,16 +351,16 @@ end
 --
 -- ORPHANED KEYS (2026-07-08): a native-language grant or a legacy
 -- `speaking` value is stored durably (TAZC_Languages_a/b.json), independent
--- of the registry -- a palette can be renamed or removed from a later
+-- of the registry; a palette can be renamed or removed from a later
 -- build while a character's record still carries the old key ("japonic",
 -- say). Every caller here ultimately traces back to either a stored
 -- native-language set (TAZC_Lang.getNativeLanguages) or a stored speaking
 -- choice (TAZC_Lang.getLanguage), NEITHER of which is revalidated against
--- the registry on load -- so an orphaned key must still render (never
+-- the registry on load, so an orphaned key must still render (never
 -- silently dropped, never crashed on: it still Title-Cases or resolves an
 -- override exactly as before), but honestly marked as no longer a real,
 -- selectable language, so it reads as a data fact instead of passing for
--- an ordinary one. Never mutates the stored key -- display-only; see
+-- an ordinary one. Never mutates the stored key: display-only. See
 -- TAZC_Lang.pruneOrphanedNatives for the deliberate admin cleanup act.
 -- =============================================================================
 
@@ -390,14 +390,14 @@ end
 -- The single source of truth for "does this typed token resolve to a
 -- language" everywhere a language name is accepted: /lang set, /forget,
 -- admin grant/revoke (TAZC_LangCommands.lua), and the one-shot "@<prefix>"
--- speech override (TAZC_Server.lua). A player types "fr" and means "french" --
--- this makes that resolve wherever a full language name would, without
+-- speech override (TAZC_Server.lua). A player types "fr" and means "french".
+-- This makes that resolve wherever a full language name would, without
 -- forcing every call site to reimplement its own matching.
 --
 -- M.matchLanguage(input, candidates) -> kind, result
 --   input       raw player-typed token (any case)
 --   candidates  list of lowercase language keys to match against (defaults
---               to M.listLanguages() -- the full known-language set)
+--               to M.listLanguages(): the full known-language set)
 --
 --   kind == "exact"     result = the matched language (exact names ALWAYS
 --                                 win over prefix logic, even if the same
@@ -435,7 +435,7 @@ end
 -- matchLanguage against `candidates` (defaults to M.listLanguages()). Used
 -- to teach the E1 shortcuts in language-listing displays ("french (fr)").
 -- Falls back to the full name itself when no shorter prefix is unique
--- (e.g. `lang` is itself a prefix of a longer sibling name) -- callers
+-- (e.g. `lang` is itself a prefix of a longer sibling name); callers
 -- should treat prefix == lang as "no shortcut, don't bother showing one".
 function M.shortestUniquePrefix(lang, candidates)
     if type(lang) ~= "string" then return lang end
