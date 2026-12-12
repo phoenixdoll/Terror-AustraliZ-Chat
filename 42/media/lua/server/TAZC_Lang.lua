@@ -581,9 +581,9 @@ end
 -- ============================================================================
 
 local EXCLAMATIONS_UNCONDITIONAL = {
-    ["ah"]   = true, ["oh"]   = true, ["ugh"]  = true, ["hmm"]  = true,
-    ["huh"]  = true, ["ow"]   = true, ["eh"]   = true, ["whoa"] = true,
-    ["pfft"] = true, ["mm"]   = true, ["tch"]  = true, ["argh"] = true,
+    ["ah"]   = true, ["aha"]  = true, ["oh"]   = true, ["ugh"]  = true, ["hmm"]  = true,
+    ["hm"]   = true, ["huh"]  = true, ["hoh"]  = true, ["ow"]   = true,
+    ["eh"]   = true, ["whoa"] = true, ["pfft"] = true, ["mm"]   = true, ["tch"]  = true, ["argh"] = true,
 }
 
 -- One roster pass giving every online player's (player, username, forename,
